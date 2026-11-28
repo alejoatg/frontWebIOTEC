@@ -2,10 +2,10 @@ export const DASHBOARD_NAV_ITEMS = [
   { path: "/dashboard", label: "Inicio", icon: "Home" },
   { path: "/dashboard/formularios", label: "Formularios", icon: "FileText" },
   {
-    path: "/dashboard/flujos",
-    label: "Flujos",
-    icon: "ClipboardList",
-    roles: ["ADMIN"],
+    path: "/dashboard/lecturas",
+    label: "Lecturas",
+    icon: "Gauge",
+    roles: ["ADMIN", "CORDINADOR", "SUPERVISOR"],
   },
   {
     path: "/dashboard/flujos/atencion",
@@ -107,4 +107,14 @@ export function isOvertimeAnalyst(role: string | undefined) {
  */
 export function canSeeOvertimeMoney(role: string | undefined) {
   return role === "CONTABILIDAD" || role === "ADMIN";
+}
+
+/** Módulo Lecturas (ciclos + toma). Campo: Lectura y Reparto. */
+export function canAccessLecturas(role: string | undefined) {
+  return role === "ADMIN" || role === "CORDINADOR" || role === "SUPERVISOR";
+}
+
+/** Atención de abejas: de momento solo EXTERNO (web y móvil). */
+export function canAccessAtencionAbejas(role: string | undefined) {
+  return role === "EXTERNO";
 }

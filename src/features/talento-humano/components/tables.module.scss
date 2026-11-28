@@ -110,6 +110,12 @@
   min-width: 0;
 }
 
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-3;
+}
+
 .actionLink {
   display: inline-flex;
   align-items: center;

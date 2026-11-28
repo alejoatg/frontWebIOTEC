@@ -233,8 +233,8 @@ export default function ParametrosContainer() {
     <div className={tabStyles.assignPanel}>
       <h3 className={tabStyles.assignTitle}>Asignar trabajador a sueldo</h3>
       <p className={tabStyles.assignHint}>
-        Busque un empleado creado en RRHH y asócielo a un ítem del catálogo contable.
-        No requiere Excel.
+        Busque un empleado creado en RRHH y asócielo a un ítem del catálogo.
+        Queda el mismo vínculo que usa Talento Humano (cargo-salario y sueldo vigente).
       </p>
       {catalog.length === 0 ? (
         <div className={`${styles.alert} ${styles.alertInfo}`}>

@@ -1,20 +1,17 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components";
-import { assignEmployeeSalary, fetchEmployee } from "../api/hrApi";
+import { assignEmployeeSalary, fetchEmployee, fetchSalaryCatalog } from "../api/hrApi";
+import type { SalaryCatalogItem } from "../types";
 import styles from "./AgregarTrabajadorForm.module.scss";
 
-function parseSalary(raw: string): number {
-  const value = raw.trim();
-  if (!value) return Number.NaN;
-  if (value.includes(",")) {
-    return Number(value.replace(/\./g, "").replace(",", "."));
-  }
-  const dots = value.match(/\./g)?.length ?? 0;
-  if (dots > 1) return Number(value.replace(/\./g, ""));
-  return Number(value);
+function catalogOptionLabel(item: SalaryCatalogItem): string {
+  const area = item.area ?? "—";
+  const process = item.processName ?? "—";
+  const salary = Number(item.monthlySalary).toLocaleString("es-CO");
+  return `${item.jobTitle} — ${area}/${process} ($${salary})`;
 }
 
 interface Props {
@@ -25,7 +22,9 @@ export default function AsignarSalarioForm({ employeeId }: Props) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [baseSalary, setBaseSalary] = useState("");
+  const [catalog, setCatalog] = useState<SalaryCatalogItem[]>([]);
+  const [catalogId, setCatalogId] = useState("");
+  const [catalogFilter, setCatalogFilter] = useState("");
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -33,13 +32,17 @@ export default function AsignarSalarioForm({ employeeId }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchEmployee(employeeId)
-      .then((employee) => {
+    Promise.all([fetchEmployee(employeeId), fetchSalaryCatalog()])
+      .then(([employee, items]) => {
         if (cancelled) return;
         setName(employee.fullName);
         setDocumentNumber(employee.documentNumber);
+        setCatalog(items);
         if (employee.currentContract?.startDate) {
           setStartDate(employee.currentContract.startDate.slice(0, 10));
+        }
+        if (employee.accountingCatalog?.id) {
+          setCatalogId(employee.accountingCatalog.id);
         }
       })
       .catch((err: unknown) => {
@@ -53,6 +56,19 @@ export default function AsignarSalarioForm({ employeeId }: Props) {
     };
   }, [employeeId]);
 
+  const selected = catalog.find((item) => item.id === catalogId) ?? null;
+
+  const filteredCatalog = useMemo(() => {
+    const term = catalogFilter.trim().toLowerCase();
+    const base = term
+      ? catalog.filter((item) => catalogOptionLabel(item).toLowerCase().includes(term))
+      : catalog;
+    if (selected && !base.some((item) => item.id === selected.id)) {
+      return [selected, ...base];
+    }
+    return base;
+  }, [catalog, catalogFilter, selected]);
+
   function goToList() {
     router.push("/dashboard/talento-humano/trabajadores");
     router.refresh();
@@ -60,16 +76,15 @@ export default function AsignarSalarioForm({ employeeId }: Props) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const salary = parseSalary(baseSalary);
-    if (!Number.isFinite(salary) || salary <= 0) {
-      setError("Indica un salario mayor a cero");
+    if (!catalogId) {
+      setError("Selecciona un cargo-salario del catálogo");
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
       await assignEmployeeSalary(employeeId, {
-        baseSalary: salary,
+        catalogId,
         startDate,
       });
       goToList();
@@ -97,41 +112,83 @@ export default function AsignarSalarioForm({ employeeId }: Props) {
           {name || "Trabajador"}
           {documentNumber ? ` · ${documentNumber}` : ""}
         </h3>
-        <p>Asigna el salario mensual vigente. Puedes omitirlo y registrarlo después.</p>
-        <div className={styles.grid}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="base-salary">
-              Salario mensual *
-            </label>
-            <input
-              id="base-salary"
-              className={styles.input}
-              inputMode="decimal"
-              value={baseSalary}
-              onChange={(event) => setBaseSalary(event.target.value)}
-              placeholder="Ej. 1800000"
-            />
+        <p>
+          Asocia el trabajador a un cargo-salario del catálogo (el mismo de Contabilidad).
+          El sueldo se toma de ese ítem.
+        </p>
+        {catalog.length === 0 ? (
+          <p className={styles.bannerError}>
+            No hay cargos-salario en el catálogo. Contabilidad debe crearlos o importarlos
+            primero.
+          </p>
+        ) : (
+          <div className={styles.grid}>
+            <div className={styles.field} style={{ gridColumn: "1 / -1" }}>
+              <label className={styles.label} htmlFor="catalog-filter">
+                Buscar cargo
+              </label>
+              <input
+                id="catalog-filter"
+                className={styles.input}
+                value={catalogFilter}
+                onChange={(event) => setCatalogFilter(event.target.value)}
+                placeholder="Cargo, área o proceso…"
+              />
+            </div>
+            <div className={styles.field} style={{ gridColumn: "1 / -1" }}>
+              <label className={styles.label} htmlFor="salary-catalog">
+                Cargo / salario *
+              </label>
+              <select
+                id="salary-catalog"
+                className={styles.select}
+                value={catalogId}
+                onChange={(event) => setCatalogId(event.target.value)}
+              >
+                <option value="">Seleccione un cargo-salario</option>
+                {filteredCatalog.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {catalogOptionLabel(item)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="salary-amount">
+                Salario mensual
+              </label>
+              <input
+                id="salary-amount"
+                className={styles.input}
+                value={
+                  selected
+                    ? `$${Number(selected.monthlySalary).toLocaleString("es-CO")}`
+                    : "—"
+                }
+                readOnly
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="salary-start">
+                Vigente desde
+              </label>
+              <input
+                id="salary-start"
+                className={styles.input}
+                type="date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+            </div>
           </div>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="salary-start">
-              Vigente desde
-            </label>
-            <input
-              id="salary-start"
-              className={styles.input}
-              type="date"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-            />
-          </div>
-        </div>
+        )}
       </section>
       <div className={styles.actions}>
         <Button type="button" variant="outline" onClick={goToList} disabled={submitting}>
           Omitir por ahora
         </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Guardando..." : "Guardar salario"}
+        <Button type="submit" disabled={submitting || catalog.length === 0}>
+          {submitting ? "Guardando..." : "Guardar asignación"}
         </Button>
       </div>
     </form>

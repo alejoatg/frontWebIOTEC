@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/Button";
 import LocationMap from "@/components/LocationMap/LocationMap";
-import { fetchFlujo } from "./api";
+import { fetchFlujo, saveFlujoCierre } from "./api";
 import { FlujoEvidence } from "./FlujoEvidence";
 import { FLUJO_STATUS_LABEL, siNoLabel, VISITA_ESTADO_LABEL } from "./status";
 import type { FlujoAtencion, FlujoVisita } from "./types";
@@ -43,6 +43,7 @@ function VisitaBlock({ visita }: { visita: FlujoVisita }) {
         <Field label="Dirección inspección" value={visita.inspeccionDireccion} />
         <Field label="Diagnóstico" value={visita.diagnostico} />
         <Field label="¿Se realiza atención?" value={siNoLabel(visita.seRealizaAtencion)} />
+        <Field label="Observación (no atención)" value={visita.observacionNoAtencion} />
         <Field label="Fecha reprogramada" value={visita.seProgramaFecha} />
         <Field label="Inicio desplazamiento" value={visita.horaInicioDesplazamiento} />
         <Field label="Arribo" value={visita.horaArribo} />
@@ -58,6 +59,7 @@ function VisitaBlock({ visita }: { visita: FlujoVisita }) {
           <LocationMap lat={lat} lng={lng} label="Ubicación de la inspección" />
         </div>
       ) : null}
+      <FlujoEvidence label="Novedad / evidencia" value={visita.fotoNovedadUrls} />
       <FlujoEvidence label="Autorización" value={visita.autorizacionFotoUrl} />
       <FlujoEvidence label="Antes" value={visita.fotoAntesUrls} />
       <FlujoEvidence label="Durante" value={visita.fotoDuranteUrls} />
@@ -66,6 +68,82 @@ function VisitaBlock({ visita }: { visita: FlujoVisita }) {
       <FlujoEvidence label="Acta de atención" value={visita.fotoActaAtencionUrls} />
       <FlujoEvidence label="Acta de apiario" value={visita.fotoActaApiarioUrls} />
       <FlujoEvidence label="Firma del solicitante" value={visita.firmaSolicitanteUrl} signature />
+    </section>
+  );
+}
+
+function CierreForm({
+  record,
+  onSaved,
+}: {
+  record: FlujoAtencion;
+  onSaved: (next: FlujoAtencion) => void;
+}) {
+  const [observacion, setObservacion] = useState(record.observacionCierre ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!observacion.trim()) {
+      setError("La observación de cierre es obligatoria.");
+      return;
+    }
+    if (!record.soporteFinalUrl && !file) {
+      setError("Adjunta el soporte final.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const next = await saveFlujoCierre(record.id, {
+        observacionCierre: observacion.trim(),
+        file: file ?? undefined,
+      });
+      onSaved(next);
+      setFile(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>Revisión web · Cierre</h3>
+      {record.observacionCierre ? (
+        <div className={styles.fieldList}>
+          <Field label="Observación cierre" value={record.observacionCierre} />
+          <Field label="Cerrado por" value={record.cierreExecutedBy?.name} />
+        </div>
+      ) : null}
+      <FlujoEvidence label="Soporte final" value={record.soporteFinalUrl} />
+      <form className={styles.cierreForm} onSubmit={(e) => void onSubmit(e)}>
+        <label className={styles.cierreLabel}>
+          Observación cierre
+          <textarea
+            className={styles.cierreTextarea}
+            value={observacion}
+            onChange={(e) => setObservacion(e.target.value)}
+            rows={4}
+            required
+          />
+        </label>
+        <label className={styles.cierreLabel}>
+          Soporte final (foto o archivo)
+          <input
+            type="file"
+            accept="image/*,.pdf"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        {error ? <p className={styles.error}>{error}</p> : null}
+        <Button type="submit" disabled={saving}>
+          {saving ? "Guardando..." : record.observacionCierre ? "Actualizar cierre" : "Guardar cierre"}
+        </Button>
+      </form>
     </section>
   );
 }
@@ -152,6 +230,8 @@ export default function FlujoDetalle({ id }: { id: string }) {
         {(record.visitas ?? []).map((visita) => (
           <VisitaBlock key={visita.id} visita={visita} />
         ))}
+
+        <CierreForm record={record} onSaved={setRecord} />
       </article>
     </div>
   );

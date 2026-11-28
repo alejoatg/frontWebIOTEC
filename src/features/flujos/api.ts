@@ -46,6 +46,24 @@ export async function fetchFlujo(id: string): Promise<FlujoAtencion> {
   return response.json();
 }
 
+export async function saveFlujoCierre(
+  id: string,
+  data: { observacionCierre: string; file?: File },
+): Promise<FlujoAtencion> {
+  const body = new FormData();
+  body.append("observacionCierre", data.observacionCierre);
+  if (data.file) body.append("file", data.file);
+  const response = await fetch(`${BASE}/${id}/cierre`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, "No se pudo guardar el cierre"));
+  }
+  return response.json();
+}
+
 export async function createFlujoProgramacion(
   payload: CreateFlujoProgramacionPayload,
 ): Promise<FlujoAtencion> {

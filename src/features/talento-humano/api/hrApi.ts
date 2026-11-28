@@ -7,6 +7,7 @@ import type {
   JobPositionItem,
   ManagementUnitItem,
   UpdateEmployeePayload,
+  SalaryCatalogItem,
   WorkProcessItem,
   ZoneItem,
 } from "../types";
@@ -67,9 +68,14 @@ export async function createEmployee(
   return response.json();
 }
 
+export function fetchSalaryCatalog(search?: string): Promise<SalaryCatalogItem[]> {
+  const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+  return fetchJson(`/api/employees/salary-catalog${qs}`);
+}
+
 export async function assignEmployeeSalary(
   id: string,
-  data: { baseSalary: number; startDate?: string; changeReason?: string },
+  data: { catalogId: string; startDate?: string; changeReason?: string },
 ) {
   const response = await fetch(`${API_URL}/api/employees/${id}/salary`, {
     method: "POST",
@@ -80,7 +86,7 @@ export async function assignEmployeeSalary(
   if (!response.ok) {
     await parseError(response, "Error al asignar el salario");
   }
-  return response.json() as Promise<{ id: string; baseSalary: number }>;
+  return response.json() as Promise<{ id: string; catalogId: string; baseSalary: number }>;
 }
 
 export async function updateEmployee(

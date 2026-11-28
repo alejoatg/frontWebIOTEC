@@ -3,23 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet, Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { canAccessAtencionAbejas } from "@/features/dashboard/constants/nav";
 import { downloadFlujosExcel, fetchFlujos } from "./api";
 import { ATENCION_PATH } from "./constants";
-import { currentMonthRange, FLUJO_STATUS_LABEL, FLUJO_STATUS_OPTIONS } from "./status";
+import { FLUJO_STATUS_LABEL, FLUJO_STATUS_OPTIONS } from "./status";
 import type { FlujoListFilter, FlujoListResponse } from "./types";
 import styles from "./FlujosListContainer.module.scss";
 
 export default function FlujosListContainer() {
   const router = useRouter();
-  const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
-  const month = currentMonthRange();
-  const [fechaDesde, setFechaDesde] = useState(month.fechaDesde);
-  const [fechaHasta, setFechaHasta] = useState(month.fechaHasta);
+  const { user, loading: authLoading } = useAuth();
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -53,10 +52,10 @@ export default function FlujosListContainer() {
   };
 
   useEffect(() => {
-    void load(1);
-    // Solo al montar
+    if (canAccessAtencionAbejas(user?.role)) void load(1);
+    // Solo al montar / cuando hay usuario
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user?.role]);
 
   const handleExport = async () => {
     setExporting(true);
@@ -70,19 +69,18 @@ export default function FlujosListContainer() {
     }
   };
 
+  if (authLoading) return null;
+  if (!canAccessAtencionAbejas(user?.role)) {
+    return <p>No tiene permiso para Atención de abejas.</p>;
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <div>
-          {isAdmin ? (
-            <Link href="/dashboard/flujos" className={styles.backLink}>
-              <ArrowLeft size={18} />
-              Volver a Flujos
-            </Link>
-          ) : null}
           <h2 className={styles.title}>Atención de abejas</h2>
           <p className={styles.subtitle}>
-            Programación web, visitas de campo y radicado consecutivo ATN.
+            Todas las programaciones disponibles, visitas de campo y radicado ATN.
           </p>
         </div>
         <Button onClick={() => router.push(`${ATENCION_PATH}/nuevo`)}>

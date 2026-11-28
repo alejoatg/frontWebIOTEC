@@ -53,6 +53,7 @@ function VisitaPrint({ visita }: { visita: FlujoVisita }) {
         <Field label="Dirección inspección" value={visita.inspeccionDireccion} />
         <Field label="Diagnóstico" value={visita.diagnostico} />
         <Field label="¿Se realiza atención?" value={siNoLabel(visita.seRealizaAtencion)} />
+        <Field label="Observación (no atención)" value={visita.observacionNoAtencion} />
         <Field label="Fecha reprogramada" value={visita.seProgramaFecha} />
         <Field label="Inicio desplazamiento" value={visita.horaInicioDesplazamiento} />
         <Field label="Arribo" value={visita.horaArribo} />
@@ -63,6 +64,7 @@ function VisitaPrint({ visita }: { visita: FlujoVisita }) {
         <Field label="¿Reporte APH?" value={siNoLabel(visita.reporteAph)} />
         <Field label="Ejecutado por" value={visita.executedBy?.name} />
       </div>
+      <Photos label="Novedad" value={visita.fotoNovedadUrls} />
       <Photos label="Antes" value={visita.fotoAntesUrls} />
       <Photos label="Durante" value={visita.fotoDuranteUrls} />
       <Photos label="Después" value={visita.fotoDespuesUrls} />
@@ -153,6 +155,14 @@ export default function FlujoPrintView({
       {(record.visitas ?? []).map((visita) => (
         <VisitaPrint key={visita.id} visita={visita} />
       ))}
+      {record.observacionCierre || record.soporteFinalUrl ? (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Cierre</h2>
+          <Field label="Observación cierre" value={record.observacionCierre} />
+          <Field label="Cerrado por" value={record.cierreExecutedBy?.name} />
+          <Photos label="Soporte final" value={record.soporteFinalUrl} />
+        </section>
+      ) : null}
     </article>
   );
 }

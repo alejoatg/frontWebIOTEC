@@ -18,6 +18,7 @@ import {
   Timer,
   Zap,
   ClipboardList,
+  Gauge,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getLogoutUrl } from "@/lib/auth";
@@ -45,6 +46,7 @@ const ICON_MAP = {
   Timer,
   Zap,
   ClipboardList,
+  Gauge,
 } as const;
 
 export interface DashboardLayoutProps {

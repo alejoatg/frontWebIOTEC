@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { canAccessAtencionAbejas } from "@/features/dashboard/constants/nav";
 import { createFlujoProgramacion } from "./api";
 import { ATENCION_PATH } from "./constants";
 import { colombiaToday } from "./status";
@@ -50,6 +52,7 @@ function opt(value: string): string | undefined {
 
 export default function FlujoNuevoForm() {
   const router = useRouter();
+  const { user, loading } = useAuth();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +91,11 @@ export default function FlujoNuevoForm() {
       setSaving(false);
     }
   };
+
+  if (loading) return null;
+  if (!canAccessAtencionAbejas(user?.role)) {
+    return <p>No tiene permiso para Atención de abejas.</p>;
+  }
 
   return (
     <div className={styles.container}>

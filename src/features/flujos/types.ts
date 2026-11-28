@@ -44,6 +44,8 @@ export interface FlujoVisita {
   diagnostico?: string | null;
   seRealizaAtencion?: string | null;
   seProgramaFecha?: string | null;
+  observacionNoAtencion?: string | null;
+  fotoNovedadUrls?: string[] | null;
   horaInicioDesplazamiento?: string | null;
   horaArribo?: string | null;
   horaFinServicio?: string | null;
@@ -73,6 +75,10 @@ export interface FlujoAtencion {
   fecha: string;
   status: FlujoAtencionStatus;
   createdBy?: FlujoUserRef | null;
+  observacionCierre?: string | null;
+  soporteFinalUrl?: string | null;
+  cierreExecutedBy?: FlujoUserRef | null;
+  cierreExecutedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   programacion: FlujoProgramacion | null;

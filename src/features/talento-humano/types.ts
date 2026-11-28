@@ -50,6 +50,17 @@ export type EmployeeDetail = {
     contractTypeCatalogKey: string | null;
     startDate: string | null;
   } | null;
+  accountingCatalog?: SalaryCatalogItem | null;
+};
+
+export type SalaryCatalogItem = {
+  id: string;
+  jobTitle: string;
+  managementUnit: string | null;
+  area: string | null;
+  processName: string | null;
+  monthlySalary: number;
+  isActive?: boolean;
 };
 
 export type JobPositionItem = {

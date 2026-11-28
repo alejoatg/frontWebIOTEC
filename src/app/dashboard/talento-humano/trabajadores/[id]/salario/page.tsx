@@ -16,7 +16,7 @@ export default function AsignarSalarioPage({
   return (
     <div className={styles.page}>
       <TalentoHumanoNav />
-      <Card title="Asignar salario">
+      <Card title="Asignar cargo / salario">
         <AsignarSalarioForm employeeId={id} />
       </Card>
     </div>

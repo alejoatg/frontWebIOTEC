@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Banknote, Pencil } from "lucide-react";
 import type { EmployeeListItem } from "../types";
 import styles from "./tables.module.scss";
 
@@ -47,14 +47,24 @@ export default function TrabajadoresTable({ employees }: { employees: EmployeeLi
                 </span>
               </td>
               <td>
-                <Link
-                  href={`/dashboard/talento-humano/trabajadores/${emp.id}/editar`}
-                  className={styles.actionLink}
-                  title="Editar trabajador"
-                >
-                  <Pencil size={16} />
-                  Editar
-                </Link>
+                <div className={styles.rowActions}>
+                  <Link
+                    href={`/dashboard/talento-humano/trabajadores/${emp.id}/editar`}
+                    className={styles.actionLink}
+                    title="Editar trabajador"
+                  >
+                    <Pencil size={16} />
+                    Editar
+                  </Link>
+                  <Link
+                    href={`/dashboard/talento-humano/trabajadores/${emp.id}/salario`}
+                    className={styles.actionLink}
+                    title="Asignar cargo / salario"
+                  >
+                    <Banknote size={16} />
+                    Salario
+                  </Link>
+                </div>
               </td>
             </tr>
           ))}

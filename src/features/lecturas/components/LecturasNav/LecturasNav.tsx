@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import styles from "./LecturasNav.module.scss";
 
 const LINKS = [
-  { href: "/dashboard/lecturas/toma", label: "Toma de lecturas" },
+  { href: "/dashboard/lecturas/toma", label: "Seguimiento" },
   { href: "/dashboard/lecturas/ciclos", label: "Configuración de ciclos" },
 ];
 

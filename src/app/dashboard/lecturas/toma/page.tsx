@@ -3,7 +3,7 @@
 import { Card } from "@/components";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canAccessLecturas } from "@/features/dashboard/constants/nav";
-import { LecturasNav, TomaLecturasPlaceholder } from "@/features/lecturas";
+import { LecturasNav, SeguimientoLecturas } from "@/features/lecturas";
 import styles from "../page.module.scss";
 
 export default function TomaLecturasPage() {
@@ -22,8 +22,8 @@ export default function TomaLecturasPage() {
   return (
     <div className={styles.page}>
       <LecturasNav />
-      <Card title="Toma de lecturas">
-        <TomaLecturasPlaceholder />
+      <Card title="Seguimiento de lecturas">
+        <SeguimientoLecturas />
       </Card>
     </div>
   );

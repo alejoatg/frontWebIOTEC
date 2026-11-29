@@ -87,8 +87,12 @@ export function fetchCatalogos() {
   return getJson<CatalogosLecturas>("/catalogos");
 }
 
-export function fetchRutas(params: { fecha: string; zona?: string; routId?: string; page?: number }) {
-  const query = new URLSearchParams({ fecha: params.fecha, page: String(params.page ?? 1), pageSize: "40" });
+export function fetchRutas(params: { fecha: string; zona?: string; routId?: string; page?: number; pageSize?: number }) {
+  const query = new URLSearchParams({
+    fecha: params.fecha,
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? 40),
+  });
   if (params.zona) query.set("zona", params.zona);
   if (params.routId) query.set("routId", params.routId);
   return getJson<{ total: number; rutas: RutaLista[] }>(`/rutas?${query.toString()}`);
@@ -187,6 +191,7 @@ export interface CicloAsignado {
   id: string;
   rutaId: string;
   routId: string;
+  zona: string | null;
   lector: LecturaLector;
 }
 

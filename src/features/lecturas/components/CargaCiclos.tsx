@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   fetchCalendario,
   fetchCatalogos,
-  fetchRutasDeLector,
+  fetchRutas,
   programarRuta,
   quitarProgramacion,
   type DiaCalendario,
   type LecturaLector,
+  type RutaLista,
 } from "../api";
+import SuggestField from "./SuggestField";
 import styles from "../lecturas.module.scss";
 
 const WEEK = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -43,24 +45,44 @@ function calendarCells(month: string) {
   return cells;
 }
 
+function enZona(dia: DiaCalendario, zona: string): DiaCalendario {
+  if (!zona) return dia;
+  const items = dia.items.filter((item) => item.zona === zona);
+  return {
+    ...dia,
+    items,
+    ciclos: items.length,
+    lectores: new Set(items.map((item) => item.lector.id)).size,
+  };
+}
+
 export default function CargaCiclos() {
   const [mes, setMes] = useState(currentMonth);
   const [dias, setDias] = useState<DiaCalendario[]>([]);
+  const [zonas, setZonas] = useState<string[]>([]);
   const [lectores, setLectores] = useState<LecturaLector[]>([]);
+  const [zona, setZona] = useState("");
   const [fecha, setFecha] = useState("");
   const [lectorId, setLectorId] = useState("");
   const [rutaId, setRutaId] = useState("");
-  const [rutas, setRutas] = useState<{ id: string; routId: string; puntos: number }[]>([]);
+  const [routId, setRoutId] = useState("");
+  const [rutas, setRutas] = useState<RutaLista[]>([]);
+  const [totalRutas, setTotalRutas] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const cells = useMemo(() => calendarCells(mes), [mes]);
-  const porDia = useMemo(() => new Map(dias.map((dia) => [dia.fecha, dia])), [dias]);
+  const visibles = useMemo(
+    () => dias.map((dia) => enZona(dia, zona)).filter((dia) => dia.ciclos > 0),
+    [dias, zona],
+  );
+  const porDia = useMemo(() => new Map(visibles.map((dia) => [dia.fecha, dia])), [visibles]);
   const elegido = fecha ? porDia.get(fecha) : undefined;
 
   const load = useCallback(async () => {
     setError("");
     const [calendario, catalogos] = await Promise.all([fetchCalendario(mes), fetchCatalogos()]);
     setDias(calendario.dias);
+    setZonas(catalogos.zonas);
     setLectores(catalogos.lectores);
   }, [mes]);
 
@@ -69,18 +91,23 @@ export default function CargaCiclos() {
   }, [load]);
 
   useEffect(() => {
-    if (!lectorId) {
+    if (!fecha || (!zona && routId.trim().length < 3)) {
       setRutas([]);
+      setTotalRutas(0);
       setRutaId("");
       return;
     }
-    fetchRutasDeLector(lectorId)
-      .then((result) => {
-        setRutas(result.rutas);
-        setRutaId((current) => (result.rutas.some((ruta) => ruta.id === current) ? current : ""));
-      })
-      .catch((err: Error) => setError(err.message));
-  }, [lectorId]);
+    const timer = window.setTimeout(() => {
+      fetchRutas({ fecha, zona, routId, pageSize: 50 })
+        .then((result) => {
+          setRutas(result.rutas);
+          setTotalRutas(result.total);
+          setRutaId((current) => (result.rutas.some((ruta) => ruta.id === current) ? current : ""));
+        })
+        .catch((err: Error) => setError(err.message));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [fecha, zona, routId]);
 
   async function asignar() {
     if (!fecha || !rutaId || !lectorId) return;
@@ -106,15 +133,25 @@ export default function CargaCiclos() {
     }
   }
 
-  const totalCiclos = dias.reduce((sum, dia) => sum + dia.ciclos, 0);
-  const totalLectores = new Set(dias.flatMap((dia) => dia.items.map((item) => item.lector.id))).size;
+  const totalCiclos = visibles.reduce((sum, dia) => sum + dia.ciclos, 0);
+  const totalLectores = new Set(visibles.flatMap((dia) => dia.items.map((item) => item.lector.id))).size;
 
   return (
     <div>
       <p className={styles.muted}>
-        Elige un día. Luego selecciona un lector y uno de los ciclos que ya tiene en Configuración de rutas.
-        Esa fecha es el día en que va a leer ese ciclo.
+        Un ciclo llega al teléfono solo si aquí se le asigna una fecha y un lector. Elija la zona,
+        el ciclo y el lector del día.
       </p>
+      <div className={styles.toolbar}>
+        <SuggestField
+          label="Zona"
+          value={zona}
+          emptyLabel="Todas"
+          placeholder="Buscar zona"
+          options={zonas.map((item) => ({ value: item, label: item }))}
+          onChange={setZona}
+        />
+      </div>
       <div className={styles.monthBar}>
         <button className={styles.secondary} type="button" onClick={() => { setMes((value) => shiftMonth(value, -1)); setFecha(""); }}>
           Anterior
@@ -157,55 +194,50 @@ export default function CargaCiclos() {
         <div className={styles.dayPanel}>
           <h3>Asignar el {fecha}</h3>
           <div className={styles.toolbar}>
-            <label className={styles.field}>
-              Lector
-              <select
-                className={lectorId ? `${styles.select} ${styles.selectFilled}` : styles.select}
-                value={lectorId}
-                onChange={(event) => setLectorId(event.target.value)}
-              >
-                <option value="">Seleccione</option>
-                {lectores.map((lector) => (
-                  <option key={lector.id} value={lector.id}>
-                    {lector.codigo}{lector.nombre ? ` — ${lector.nombre}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              Ciclo configurado
-              <select
-                className={rutaId ? `${styles.select} ${styles.selectFilled}` : styles.select}
-                value={rutaId}
-                disabled={!lectorId}
-                onChange={(event) => setRutaId(event.target.value)}
-              >
-                <option value="">{lectorId ? "Seleccione la ruta" : "Primero el lector"}</option>
-                {rutas.map((ruta) => (
-                  <option key={ruta.id} value={ruta.id}>
-                    {ruta.routId} · {ruta.puntos} puntos
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className={styles.button} type="button" disabled={busy || !rutaId} onClick={() => void asignar()}>
+            <SuggestField
+              label="Ciclo"
+              value={rutaId}
+              placeholder="Buscar ROUT_ID"
+              options={rutas.map((ruta) => ({
+                value: ruta.id,
+                label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""} · ${ruta.puntos} puntos`,
+              }))}
+              onQuery={setRoutId}
+              onChange={setRutaId}
+            />
+            <SuggestField
+              label="Lector"
+              value={lectorId}
+              placeholder="Buscar lector"
+              options={lectores.map((lector) => ({
+                value: lector.id,
+                label: `${lector.codigo}${lector.nombre ? ` — ${lector.nombre}` : ""}`,
+              }))}
+              onChange={setLectorId}
+            />
+            <button className={styles.button} type="button" disabled={busy || !rutaId || !lectorId} onClick={() => void asignar()}>
               Asignar esta fecha
             </button>
           </div>
-          {lectorId && rutas.length === 0 ? (
-            <p className={styles.muted}>Este lector no tiene rutas en Configuración de rutas.</p>
+          {totalRutas > rutas.length ? (
+            <p className={styles.muted}>Hay {totalRutas} ciclos. Escriba el ROUT_ID para ver menos.</p>
           ) : null}
           {elegido && elegido.items.length > 0 ? (
             <ul className={styles.dayList}>
               {elegido.items.map((item) => (
                 <li key={item.id}>
-                  <span>{item.routId} · {item.lector.codigo}{item.lector.nombre ? ` — ${item.lector.nombre}` : ""}</span>
+                  <span>
+                    {item.routId}
+                    {item.zona ? ` · ${item.zona}` : ""}
+                    {" · "}
+                    {item.lector.codigo}{item.lector.nombre ? ` — ${item.lector.nombre}` : ""}
+                  </span>
                   <button className={styles.secondary} type="button" onClick={() => void quitar(item.id)}>Quitar</button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className={styles.muted}>Este día todavía no tiene ciclos.</p>
+            <p className={styles.muted}>Este día todavía no tiene ciclos{zona ? " en esa zona" : ""}.</p>
           )}
         </div>
       ) : (

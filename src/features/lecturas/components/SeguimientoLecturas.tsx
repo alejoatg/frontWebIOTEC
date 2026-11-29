@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import {
   exportUrl,
   fetchCatalogos,
+  fetchRutas,
   fetchSeguimiento,
   type LecturaLector,
   type SeguimientoRuta,
 } from "../api";
+import SuggestField from "./SuggestField";
 import styles from "../lecturas.module.scss";
 
 function today() {
@@ -24,6 +26,7 @@ export default function SeguimientoLecturas() {
   const [zonas, setZonas] = useState<string[]>([]);
   const [lectores, setLectores] = useState<LecturaLector[]>([]);
   const [rutas, setRutas] = useState<SeguimientoRuta[]>([]);
+  const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
@@ -43,6 +46,20 @@ export default function SeguimientoLecturas() {
   useEffect(() => {
     load().catch((err: Error) => setError(err.message));
   }, [load]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      fetchRutas({ fecha, zona, routId, pageSize: 12 })
+        .then((result) => {
+          setSugerencias(result.rutas.map((ruta) => ({
+            value: ruta.routId,
+            label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""}`,
+          })));
+        })
+        .catch(() => setSugerencias([]));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [fecha, zona, routId]);
 
   function abrir(ruta: SeguimientoRuta) {
     router.push(`/dashboard/lecturas/detalle?rutaId=${ruta.id}&fecha=${fecha}`);
@@ -70,30 +87,33 @@ export default function SeguimientoLecturas() {
           Fecha
           <input type="date" value={fecha} onChange={(event) => { setPage(1); setFecha(event.target.value); }} />
         </label>
-        <label className={styles.field}>
-          Zona
-          <select className={zona ? `${styles.select} ${styles.selectFilled}` : styles.select} value={zona} onChange={(event) => { setPage(1); setZona(event.target.value); }}>
-            <option value="">Todas</option>
-            {zonas.map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          ROUT_ID
-          <input value={routId} onChange={(event) => { setPage(1); setRoutId(event.target.value); }} />
-        </label>
-        <label className={styles.field}>
-          Lector
-          <select className={lectorId ? `${styles.select} ${styles.selectFilled}` : styles.select} value={lectorId} onChange={(event) => { setPage(1); setLectorId(event.target.value); }}>
-            <option value="">Todos</option>
-            {lectores.map((lector) => (
-              <option key={lector.id} value={lector.id}>
-                {lector.codigo}{lector.nombre ? ` — ${lector.nombre}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SuggestField
+          label="Zona"
+          value={zona}
+          emptyLabel="Todas"
+          placeholder="Buscar zona"
+          options={zonas.map((item) => ({ value: item, label: item }))}
+          onChange={(value) => { setPage(1); setZona(value); }}
+        />
+        <SuggestField
+          label="ROUT_ID"
+          value={routId}
+          placeholder="Buscar ciclo"
+          options={sugerencias}
+          onQuery={(text) => { setPage(1); setRoutId(text); }}
+          onChange={(value) => { setPage(1); setRoutId(value); }}
+        />
+        <SuggestField
+          label="Lector"
+          value={lectorId}
+          emptyLabel="Todos"
+          placeholder="Buscar lector"
+          options={lectores.map((lector) => ({
+            value: lector.id,
+            label: `${lector.codigo}${lector.nombre ? ` — ${lector.nombre}` : ""}`,
+          }))}
+          onChange={(value) => { setPage(1); setLectorId(value); }}
+        />
         <button className={styles.button} type="button" onClick={() => void descargar()}>
           Descargar Excel
         </button>

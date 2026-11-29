@@ -9,7 +9,6 @@ const LINKS = [
   { href: "/dashboard/lecturas/toma", label: "Seguimiento" },
   { href: "/dashboard/lecturas/detalle", label: "Detalle de ciclo" },
   { href: "/dashboard/lecturas/carga", label: "Carga de rutas", admin: true },
-  { href: "/dashboard/lecturas/rutas", label: "Configuración de rutas" },
   { href: "/dashboard/lecturas/ciclos", label: "Carga de ciclos" },
 ];
 

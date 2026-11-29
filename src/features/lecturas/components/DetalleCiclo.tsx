@@ -38,7 +38,7 @@ function filasDe(visitas: VisitaDetalle[]): Fila[] {
       direccion: visita.direccion,
       capturaId: punto.captura?.id ?? null,
       lectura: punto.captura?.lectura?.toString() ?? "",
-      novedad: punto.captura?.novedadCodigo?.toString() ?? "",
+      novedad: punto.captura ? String(punto.captura.novedadCodigo ?? 100) : "",
       otro: punto.captura?.novedadOtro ?? "",
       fotoUrl: punto.captura?.fotoUrl ?? null,
     })),
@@ -89,7 +89,7 @@ export default function DetalleCiclo() {
       const novedad = novedadPorCodigo.get(fila.novedad);
       await corregirCaptura(fila.capturaId, {
         lectura: fila.lectura.trim() === "" ? null : Number(fila.lectura),
-        novedadCodigo: fila.novedad === "" ? null : Number(fila.novedad),
+        novedadCodigo: Number(fila.novedad || 100),
         novedadOtro: novedad?.esOtro ? fila.otro : null,
       });
     } catch (err) {
@@ -156,10 +156,10 @@ export default function DetalleCiclo() {
                     <select
                       className={styles.selectCompact}
                       disabled={bloqueada}
-                      value={fila.novedad}
+                      value={fila.capturaId ? fila.novedad || "100" : ""}
                       onChange={(event) => patch(fila.key, { novedad: event.target.value })}
                     >
-                      <option value="">—</option>
+                      {fila.capturaId ? null : <option value="">—</option>}
                       {novedades.map((item) => (
                         <option key={item.codigo} value={item.codigo}>{item.codigo} {item.nombre}</option>
                       ))}

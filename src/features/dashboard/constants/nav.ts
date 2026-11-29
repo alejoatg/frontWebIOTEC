@@ -11,7 +11,7 @@ export const DASHBOARD_NAV_ITEMS = [
     path: "/dashboard/flujos/atencion",
     label: "Atención",
     icon: "ClipboardList",
-    roles: ["EXTERNO"],
+    roles: ["ADMIN", "EXTERNO"],
   },
   {
     path: "/dashboard/motorcycles",
@@ -114,7 +114,7 @@ export function canAccessLecturas(role: string | undefined) {
   return role === "ADMIN" || role === "CORDINADOR" || role === "SUPERVISOR";
 }
 
-/** Atención de abejas: de momento solo EXTERNO (web y móvil). */
+/** Atención de abejas (Flujos): admin y externo, en web y en la app. */
 export function canAccessAtencionAbejas(role: string | undefined) {
-  return role === "EXTERNO";
+  return role === "ADMIN" || role === "EXTERNO";
 }

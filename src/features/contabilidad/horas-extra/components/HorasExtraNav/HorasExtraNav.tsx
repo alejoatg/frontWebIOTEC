@@ -43,6 +43,11 @@ const LINKS = [
   { href: "/dashboard/contabilidad/horas-extra/pdf/generar", label: "Generar PDFs" },
   { href: "/dashboard/contabilidad/horas-extra/pdf/imprimir", label: "Imprimir PDFs" },
   {
+    href: "/dashboard/contabilidad/horas-extra/pdf/firmar",
+    label: "Firmar",
+    supervisorOnly: true,
+  },
+  {
     href: "/dashboard/contabilidad/horas-extra/pdf/firmas",
     label: "Firmas PDF",
     adminOnly: true,
@@ -80,6 +85,7 @@ export default function HorasExtraNav() {
     if (analyst) return ANALYST_HREFS.has(l.href);
     if ("analystOnly" in l && l.analystOnly) return false;
     if ("adminOnly" in l && l.adminOnly) return user?.role === "ADMIN";
+    if ("supervisorOnly" in l && l.supervisorOnly) return user?.role === "SUPERVISOR";
     return !("reviewOnly" in l && l.reviewOnly) || showReview;
   });
 

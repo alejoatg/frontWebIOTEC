@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components";
 import PeriodSelector from "../PeriodSelector/PeriodSelector";
 import {
   fetchPdfFirmaDetail,
   fetchPdfFirmas,
-  signPdfFirma,
+  pdfPlantillaFirmasPrintPageUrl,
   type PdfFirmaItem,
   type PdfSignature,
 } from "../../api/overtimeApi";
@@ -40,7 +40,6 @@ export default function FirmasPdfContainer() {
   const [search, setSearch] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [items, setItems] = useState<PdfFirmaItem[]>([]);
-  const [signingEnabled, setSigningEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<PdfFirmaItem | null>(null);
@@ -56,7 +55,6 @@ export default function FirmasPdfContainer() {
         tags,
       });
       setItems(data.items);
-      setSigningEnabled(data.signingEnabled);
       setSelected((current) =>
         current ? (data.items.find((item) => item.id === current.id) ?? null) : null,
       );
@@ -90,8 +88,8 @@ export default function FirmasPdfContainer() {
         }}
       />
       <p className={styles.note}>
-        Buzón de prueba, visible solo para administración. Puede firmar en cualquiera
-        de los cuatro roles; la firma queda marcada como prueba.
+        Buzón de firmas. Ver y descargar el documento no cambia la planilla que se imprime
+        ni la que se envía por correo.
       </p>
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.filters}>
@@ -165,9 +163,7 @@ export default function FirmasPdfContainer() {
       {selected && (
         <FirmaDetail
           plantillaId={selected.id}
-          signingEnabled={signingEnabled}
           onClose={() => setSelected(null)}
-          onSigned={() => void load()}
         />
       )}
     </div>
@@ -176,21 +172,13 @@ export default function FirmasPdfContainer() {
 
 function FirmaDetail({
   plantillaId,
-  signingEnabled,
   onClose,
-  onSigned,
 }: {
   plantillaId: string;
-  signingEnabled: boolean;
   onClose: () => void;
-  onSigned: () => void;
 }) {
   const [detail, setDetail] = useState<PdfFirmaItem | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [slot, setSlot] = useState<Slot>("TECNICO");
-  const [saving, setSaving] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -205,56 +193,6 @@ function FirmaDetail({
       active = false;
     };
   }, [plantillaId]);
-
-  function point(event: React.PointerEvent<HTMLCanvasElement>) {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: ((event.clientX - rect.left) * canvas.width) / rect.width,
-      y: ((event.clientY - rect.top) * canvas.height) / rect.height,
-    };
-  }
-
-  function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
-    const canvas = canvasRef.current;
-    const pos = point(event);
-    if (!canvas || !pos || !signingEnabled) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    drawing.current = true;
-    canvas.setPointerCapture(event.pointerId);
-    ctx.strokeStyle = "#111827";
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(pos.x, pos.y);
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current) return;
-    const pos = point(event);
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!pos || !ctx) return;
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
-  }
-
-  async function save() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await signPdfFirma(plantillaId, { slot, imagePng: canvas.toDataURL("image/png") });
-      onSigned();
-      onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar la firma");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className={styles.backdrop} role="presentation" onClick={onClose}>
@@ -277,38 +215,15 @@ function FirmaDetail({
             );
           })}
         </ul>
-        <label className={styles.search}>
-          Rol de la firma de prueba
-          <select value={slot} disabled={!signingEnabled} onChange={(e) => setSlot(e.target.value as Slot)}>
-            {SLOTS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <canvas
-          ref={canvasRef}
-          width={520}
-          height={140}
-          className={signingEnabled ? styles.pad : styles.padDisabled}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={() => {
-            drawing.current = false;
-          }}
-        />
-        <p className={styles.note}>
-          {signingEnabled
-            ? "Flujo de prueba activo. Esta firma queda marcada como prueba."
-            : "La firma está deshabilitada. El trazo no se guarda."}
-        </p>
         <div className={styles.actions}>
+          <Button
+            type="button"
+            onClick={() => window.open(pdfPlantillaFirmasPrintPageUrl(plantillaId), "_blank", "noopener,noreferrer")}
+          >
+            Ver documento con firmas
+          </Button>
           <Button type="button" variant="ghost" onClick={onClose}>
             Cerrar
-          </Button>
-          <Button type="button" disabled={!signingEnabled || saving} onClick={() => void save()}>
-            {saving ? "Guardando…" : "Guardar firma de prueba"}
           </Button>
         </div>
       </div>

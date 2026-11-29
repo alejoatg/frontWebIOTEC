@@ -32,6 +32,12 @@ export const DASHBOARD_NAV_ITEMS = [
     roles: ["CONTABILIDAD", "ADMIN", "SUPERVISOR", "CORDINADOR", "ANALISTA"],
   },
   {
+    path: "/dashboard/tiempo-suplementario",
+    label: "Tiempo suplementario",
+    icon: "Clock",
+    roles: ["TECNICO"],
+  },
+  {
     path: "/dashboard/talento-humano",
     label: "Talento humano",
     icon: "IdCard",

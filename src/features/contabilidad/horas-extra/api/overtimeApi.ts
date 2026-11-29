@@ -539,6 +539,11 @@ export function pdfPlantillaPrintPageUrl(id: string, autoPrint = false) {
   return `/imprimir/horas-extra/plantilla/${id}${q}`;
 }
 
+export function pdfPlantillaFirmasPrintPageUrl(id: string, autoPrint = false) {
+  const q = autoPrint ? "?print=1" : "";
+  return `/imprimir/horas-extra/plantilla-firmas/${id}${q}`;
+}
+
 export async function deletePdfPlantilla(id: string) {
   return request<{ id: string; plantillaCode: string; releasedEntries: number }>(
     `/pdf-plantillas/${id}`,
@@ -571,6 +576,29 @@ export interface PdfFirmaItem {
   signatures: PdfSignature[];
 }
 
+export interface PdfFirmaMine {
+  vista: "trabajador" | "supervisor";
+  slot: PdfSignature["slot"];
+  employeeLinked: boolean;
+  items: Array<PdfFirmaItem & { signed: boolean }>;
+}
+
+export async function fetchMyPdfFirmas(vista: "trabajador" | "supervisor") {
+  const now = new Date();
+  const q = new URLSearchParams({
+    year: String(now.getFullYear()),
+    month: String(now.getMonth() + 1),
+    vista,
+  });
+  return request<PdfFirmaMine>(`/pdf-firmas/mias?${q}`);
+}
+
+export async function fetchPdfFirmaDocument(plantillaId: string) {
+  return request<TsPlantillaPrintData & { signatures: PdfSignature[] }>(
+    `/pdf-firmas/${plantillaId}/firmada`,
+  );
+}
+
 export async function fetchPdfFirmas(params: {
   year: number;
   month: number;
@@ -592,7 +620,7 @@ export async function fetchPdfFirmaDetail(plantillaId: string) {
 
 export async function signPdfFirma(
   plantillaId: string,
-  body: { slot: PdfSignature["slot"]; imagePng: string; idToken?: string },
+  body: { vista: "trabajador" | "supervisor"; imagePng: string; idToken?: string },
 ) {
   return request<PdfSignature>(`/pdf-firmas/${plantillaId}`, {
     method: "POST",

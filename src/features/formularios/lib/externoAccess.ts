@@ -1,3 +1,4 @@
+import { FLUJOS_PATH } from "@/features/flujos/constants";
 import { getFormReportBySlug } from "../config/formReportsRegistry";
 
 export function isExternoRole(role: string | undefined): boolean {
@@ -22,10 +23,7 @@ const EXTERNO_BLOCKED_SLUGS = new Set([
 
 /** Rutas del dashboard que un EXTERNO puede abrir. */
 export function isExternoDashboardPathAllowed(pathname: string): boolean {
-  if (
-    pathname === "/dashboard/flujos/atencion" ||
-    pathname.startsWith("/dashboard/flujos/atencion/")
-  ) {
+  if (pathname === FLUJOS_PATH || pathname.startsWith(`${FLUJOS_PATH}/`)) {
     return true;
   }
   if (pathname === "/dashboard/formularios") return false;

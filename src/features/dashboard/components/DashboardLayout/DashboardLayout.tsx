@@ -69,7 +69,7 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!isExterno || !pathname) return;
     if (!isExternoDashboardPathAllowed(pathname)) {
-      router.replace("/dashboard/flujos/atencion");
+      router.replace("/dashboard/flujos");
     }
   }, [isExterno, pathname, router]);
 
@@ -78,7 +78,7 @@ export default function DashboardLayout({
       <header className={styles.header}>
         <div className={styles.headerLeft}>
           <Link
-            href={isExterno ? "/dashboard/flujos/atencion" : "/dashboard"}
+            href={isExterno ? "/dashboard/flujos" : "/dashboard"}
             className={styles.brandLink}
             aria-label="Inicio"
           >

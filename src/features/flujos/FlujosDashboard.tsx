@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ClipboardList, Flower2 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { canAccessAtencionAbejas } from "@/features/dashboard/constants/nav";
 import { FLUJOS_CARDS } from "./constants";
 import styles from "./FlujosDashboard.module.scss";
 
@@ -13,10 +14,10 @@ const ICON_MAP = {
 
 export default function FlujosDashboard() {
   const { user } = useAuth();
-  if (user && user.role !== "ADMIN") {
+  if (user && !canAccessAtencionAbejas(user.role)) {
     return (
       <div className={styles.container}>
-        <p className={styles.subtitle}>Esta sección solo está disponible para administrador.</p>
+        <p className={styles.subtitle}>No tiene permiso para Flujos.</p>
       </div>
     );
   }

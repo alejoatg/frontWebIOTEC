@@ -8,8 +8,8 @@ export const DASHBOARD_NAV_ITEMS = [
     roles: ["ADMIN", "CORDINADOR", "SUPERVISOR"],
   },
   {
-    path: "/dashboard/flujos/atencion",
-    label: "Atención",
+    path: "/dashboard/flujos",
+    label: "Flujos",
     icon: "ClipboardList",
     roles: ["ADMIN", "EXTERNO"],
   },
@@ -61,7 +61,7 @@ export type DashboardNavItem = (typeof DASHBOARD_NAV_ITEMS)[number];
 
 export function getNavItemsForRole(role: string | undefined) {
   if (role === "EXTERNO") {
-    return DASHBOARD_NAV_ITEMS.filter((item) => item.path === "/dashboard/flujos/atencion");
+    return DASHBOARD_NAV_ITEMS.filter((item) => item.path === "/dashboard/flujos");
   }
   if (!role) return [...DASHBOARD_NAV_ITEMS];
   return DASHBOARD_NAV_ITEMS.filter(

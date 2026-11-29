@@ -7,7 +7,8 @@ export interface FlujoCard {
   color: string;
 }
 
-export const ATENCION_PATH = "/dashboard/flujos/atencion";
+export const FLUJOS_PATH = "/dashboard/flujos";
+export const ATENCION_PATH = `${FLUJOS_PATH}/atencion`;
 
 export const FLUJOS_CARDS: FlujoCard[] = [
   {

@@ -110,7 +110,11 @@ export function fetchSeguimiento(params: {
 
 export function fetchDetalle(rutaId: string, fecha: string) {
   const query = new URLSearchParams({ rutaId, fecha });
-  return getJson<{ visitas: VisitaDetalle[] }>(`/detalle?${query.toString()}`);
+  return getJson<{
+    fecha: string;
+    ruta: { id: string; routId: string };
+    visitas: VisitaDetalle[];
+  }>(`/detalle?${query.toString()}`);
 }
 
 export async function setLectorDefecto(rutaId: string, lectorId: string | null) {
@@ -177,4 +181,28 @@ export function exportUrl(params: { fecha: string; zona?: string; routId?: strin
   if (params.routId) query.set("routId", params.routId);
   if (params.lectorId) query.set("lectorId", params.lectorId);
   return `${BASE}/export?${query.toString()}`;
+}
+
+export interface CicloAsignado {
+  id: string;
+  rutaId: string;
+  routId: string;
+  lector: LecturaLector;
+}
+
+export interface DiaCalendario {
+  fecha: string;
+  ciclos: number;
+  lectores: number;
+  items: CicloAsignado[];
+}
+
+export function fetchCalendario(mes: string) {
+  return getJson<{ mes: string; dias: DiaCalendario[] }>(`/calendario?mes=${mes}`);
+}
+
+export function fetchRutasDeLector(lectorId: string) {
+  return getJson<{ rutas: { id: string; routId: string; puntos: number }[] }>(
+    `/lectores/${lectorId}/rutas`,
+  );
 }

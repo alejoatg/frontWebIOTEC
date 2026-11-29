@@ -15,12 +15,49 @@
 }
 
 .field input,
-.field select {
-  min-width: 10rem;
-  padding: 0.4rem 0.5rem;
+.select {
+  min-width: 12rem;
+  padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
   font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.field input:hover,
+.select:hover {
+  border-color: #94a3b8;
+}
+
+.field input:focus,
+.select:focus {
+  outline: none;
+  border-color: #f77f00;
+  box-shadow: 0 0 0 3px rgb(247 127 0 / 18%);
+}
+
+.select {
+  appearance: none;
+  width: 100%;
+  max-width: 24rem;
+  padding-right: 2.25rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+}
+
+.select:has(option[value=""]:checked) {
+  color: #64748b;
+}
+
+.selectFilled {
+  background-color: #fff7ed;
+  border-color: #fdba74;
+  font-weight: 600;
 }
 
 .button,
@@ -38,8 +75,11 @@
 }
 
 .secondary {
+  display: inline-flex;
+  align-items: center;
   background: #e2e8f0;
   color: #1e293b;
+  text-decoration: none;
 }
 
 .table {
@@ -51,9 +91,17 @@
 .table th,
 .table td {
   text-align: left;
-  padding: 0.45rem 0.4rem;
+  padding: 0.55rem 0.5rem;
   border-bottom: 1px solid #e2e8f0;
-  vertical-align: top;
+  vertical-align: middle;
+}
+
+.clickRow {
+  cursor: pointer;
+}
+
+.clickRow:hover {
+  background: #fff7ed;
 }
 
 .muted {
@@ -90,4 +138,150 @@
   gap: 0.5rem;
   align-items: center;
   margin-top: 0.75rem;
+}
+
+.monthBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+
+.calHead,
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.calHead {
+  margin-bottom: 0.35rem;
+}
+
+.calHead span {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.calEmpty,
+.calDay {
+  min-height: 4.4rem;
+  border-radius: 8px;
+}
+
+.calDay {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.35rem 0.4rem;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.calDay small {
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
+.calIdle {
+  color: #94a3b8;
+}
+
+.calWork {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.calHot {
+  background: #ffedd5;
+  border-color: #f77f00;
+  color: #9a3412;
+}
+
+.calOn {
+  outline: 2px solid #f77f00;
+}
+
+.dayPanel {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.dayPanel h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.dayList {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.dayList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.sheetWrap {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.sheet th,
+.sheet td {
+  padding: 0.28rem 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sheet th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  font-weight: 600;
+  z-index: 1;
+}
+
+.cellInput,
+.selectCompact {
+  width: 7.5rem;
+  min-width: 0;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+
+.selectCompact {
+  width: 14rem;
 }

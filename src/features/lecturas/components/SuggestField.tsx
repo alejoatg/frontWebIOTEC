@@ -37,10 +37,10 @@ export default function SuggestField({
 
   const matches = useMemo(() => {
     const query = text.trim().toLowerCase();
-    if (!query || query === (selected?.label ?? "").toLowerCase()) return options.slice(0, 12);
-    return options
-      .filter((option) => option.label.toLowerCase().includes(query) || option.value.toLowerCase().includes(query))
-      .slice(0, 12);
+    if (!query || query === (selected?.label ?? "").toLowerCase()) return options;
+    return options.filter(
+      (option) => option.label.toLowerCase().includes(query) || option.value.toLowerCase().includes(query),
+    );
   }, [options, selected?.label, text]);
 
   return (

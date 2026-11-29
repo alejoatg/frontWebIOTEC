@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   fetchCalendario,
   fetchCatalogos,
-  fetchRutas,
+  fetchTodasLasRutas,
   programarRuta,
   quitarProgramacion,
   type DiaCalendario,
@@ -65,9 +65,7 @@ export default function CargaCiclos() {
   const [fecha, setFecha] = useState("");
   const [lectorId, setLectorId] = useState("");
   const [rutaId, setRutaId] = useState("");
-  const [routId, setRoutId] = useState("");
   const [rutas, setRutas] = useState<RutaLista[]>([]);
-  const [totalRutas, setTotalRutas] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const cells = useMemo(() => calendarCells(mes), [mes]);
@@ -91,23 +89,25 @@ export default function CargaCiclos() {
   }, [load]);
 
   useEffect(() => {
-    if (!fecha || (!zona && routId.trim().length < 3)) {
+    if (!fecha) {
       setRutas([]);
-      setTotalRutas(0);
       setRutaId("");
       return;
     }
-    const timer = window.setTimeout(() => {
-      fetchRutas({ fecha, zona, routId, pageSize: 50 })
-        .then((result) => {
-          setRutas(result.rutas);
-          setTotalRutas(result.total);
-          setRutaId((current) => (result.rutas.some((ruta) => ruta.id === current) ? current : ""));
-        })
-        .catch((err: Error) => setError(err.message));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [fecha, zona, routId]);
+    let active = true;
+    fetchTodasLasRutas({ fecha, zona })
+      .then((result) => {
+        if (!active) return;
+        setRutas(result.rutas);
+        setRutaId((current) => (result.rutas.some((ruta) => ruta.id === current) ? current : ""));
+      })
+      .catch((err: Error) => {
+        if (active) setError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fecha, zona]);
 
   async function asignar() {
     if (!fecha || !rutaId || !lectorId) return;
@@ -195,14 +195,21 @@ export default function CargaCiclos() {
           <h3>Asignar el {fecha}</h3>
           <div className={styles.toolbar}>
             <SuggestField
+              label="Zona"
+              value={zona}
+              emptyLabel="Todas"
+              placeholder="Filtrar por zona"
+              options={zonas.map((item) => ({ value: item, label: item }))}
+              onChange={setZona}
+            />
+            <SuggestField
               label="Ciclo"
               value={rutaId}
-              placeholder="Buscar ROUT_ID"
+              placeholder="Todos los ciclos"
               options={rutas.map((ruta) => ({
                 value: ruta.id,
                 label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""} · ${ruta.puntos} puntos`,
               }))}
-              onQuery={setRoutId}
               onChange={setRutaId}
             />
             <SuggestField
@@ -219,9 +226,9 @@ export default function CargaCiclos() {
               Asignar esta fecha
             </button>
           </div>
-          {totalRutas > rutas.length ? (
-            <p className={styles.muted}>Hay {totalRutas} ciclos. Escriba el ROUT_ID para ver menos.</p>
-          ) : null}
+          <p className={styles.muted}>
+            {rutas.length} ciclos{zona ? ` en ${zona}` : ""}. Escriba para filtrar.
+          </p>
           {elegido && elegido.items.length > 0 ? (
             <ul className={styles.dayList}>
               {elegido.items.map((item) => (

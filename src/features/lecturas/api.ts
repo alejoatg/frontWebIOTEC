@@ -87,6 +87,18 @@ export function fetchCatalogos() {
   return getJson<CatalogosLecturas>("/catalogos");
 }
 
+export async function fetchTodasLasRutas(params: { fecha: string; zona?: string }) {
+  const pageSize = 1000;
+  const first = await fetchRutas({ ...params, page: 1, pageSize });
+  const rutas = [...first.rutas];
+  const pages = Math.ceil(first.total / pageSize);
+  for (let page = 2; page <= pages; page += 1) {
+    const next = await fetchRutas({ ...params, page, pageSize });
+    rutas.push(...next.rutas);
+  }
+  return { total: first.total, rutas };
+}
+
 export function fetchRutas(params: { fecha: string; zona?: string; routId?: string; page?: number; pageSize?: number }) {
   const query = new URLSearchParams({
     fecha: params.fecha,

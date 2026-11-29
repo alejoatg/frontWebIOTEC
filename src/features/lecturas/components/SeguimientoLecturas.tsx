@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   exportUrl,
   fetchCatalogos,
-  fetchRutas,
   fetchSeguimiento,
+  fetchTodasLasRutas,
   type LecturaLector,
   type SeguimientoRuta,
 } from "../api";
@@ -48,18 +48,22 @@ export default function SeguimientoLecturas() {
   }, [load]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      fetchRutas({ fecha, zona, routId, pageSize: 12 })
-        .then((result) => {
-          setSugerencias(result.rutas.map((ruta) => ({
-            value: ruta.routId,
-            label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""}`,
-          })));
-        })
-        .catch(() => setSugerencias([]));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [fecha, zona, routId]);
+    let active = true;
+    fetchTodasLasRutas({ fecha, zona })
+      .then((result) => {
+        if (!active) return;
+        setSugerencias(result.rutas.map((ruta) => ({
+          value: ruta.routId,
+          label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""}`,
+        })));
+      })
+      .catch(() => {
+        if (active) setSugerencias([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fecha, zona]);
 
   function abrir(ruta: SeguimientoRuta) {
     router.push(`/dashboard/lecturas/detalle?rutaId=${ruta.id}&fecha=${fecha}`);
@@ -98,7 +102,7 @@ export default function SeguimientoLecturas() {
         <SuggestField
           label="ROUT_ID"
           value={routId}
-          placeholder="Buscar ciclo"
+          placeholder="Todos los ciclos"
           options={sugerencias}
           onQuery={(text) => { setPage(1); setRoutId(text); }}
           onChange={(value) => { setPage(1); setRoutId(value); }}

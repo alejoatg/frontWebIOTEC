@@ -53,14 +53,41 @@ function toneOf(id: string) {
   return TONES[hash];
 }
 
+type Asignacion = CicloAsignado & { fecha: string };
+
+function gruposDe(items: Asignacion[]) {
+  const map = new Map<string, Asignacion[]>();
+  for (const item of items) {
+    const list = map.get(item.lector.id) ?? [];
+    list.push(item);
+    map.set(item.lector.id, list);
+  }
+  return [...map.values()].sort((a, b) => a[0].lector.codigo.localeCompare(b[0].lector.codigo, "es"));
+}
+
+function dayTitle(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const label = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("es-CO", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export default function AgendaCiclos() {
   const [inicio, setInicio] = useState(() => mondayOf(todayBogota()));
   const [zonas, setZonas] = useState<string[]>([]);
   const [lectores, setLectores] = useState<LecturaLector[]>([]);
   const [zona, setZona] = useState("");
   const [lectorId, setLectorId] = useState("");
-  const [items, setItems] = useState<Array<CicloAsignado & { fecha: string }>>([]);
+  const [items, setItems] = useState<Asignacion[]>([]);
   const [error, setError] = useState("");
+  const [diaAbierto, setDiaAbierto] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
   const hoy = todayBogota();
   const dias = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(inicio, index)), [inicio]);
 
@@ -99,7 +126,7 @@ export default function AgendaCiclos() {
     [items, zona, lectorId],
   );
   const porDia = useMemo(() => {
-    const map = new Map<string, Array<CicloAsignado & { fecha: string }>>();
+    const map = new Map<string, Asignacion[]>();
     for (const item of visibles) {
       const list = map.get(item.fecha) ?? [];
       list.push(item);
@@ -116,6 +143,28 @@ export default function AgendaCiclos() {
     }
     return [...map.values()].sort((a, b) => b.ciclos - a.ciclos || a.lector.codigo.localeCompare(b.lector.codigo, "es"));
   }, [visibles]);
+
+  function abrirDia(fecha: string) {
+    setDiaAbierto(fecha);
+    setBusqueda("");
+    setAbiertos({});
+  }
+
+  const delModal = diaAbierto ? porDia.get(diaAbierto) ?? [] : [];
+  const consulta = busqueda.trim().toLowerCase();
+  const gruposModal = gruposDe(delModal).flatMap((grupo) => {
+    const lector = grupo[0].lector;
+    const lectorCoincide = !consulta
+      || lector.codigo.toLowerCase().includes(consulta)
+      || (lector.nombre ?? "").toLowerCase().includes(consulta);
+    const ciclos = lectorCoincide
+      ? grupo
+      : grupo.filter((item) =>
+          item.routId.toLowerCase().includes(consulta)
+          || (item.zona ?? "").toLowerCase().includes(consulta),
+        );
+    return ciclos.length ? [ciclos] : [];
+  });
 
   return (
     <div>
@@ -178,21 +227,18 @@ export default function AgendaCiclos() {
       <div className={styles.agenda}>
         {dias.map((fecha, index) => {
           const delDia = porDia.get(fecha) ?? [];
-          const porLector = new Map<string, Array<CicloAsignado & { fecha: string }>>();
-          for (const item of delDia) {
-            const list = porLector.get(item.lector.id) ?? [];
-            list.push(item);
-            porLector.set(item.lector.id, list);
-          }
+          const porLector = gruposDe(delDia);
           return (
             <section key={fecha} className={`${styles.agendaDay} ${fecha === hoy ? styles.agendaToday : ""}`}>
               <header>
-                <span>{WEEK[index]} {dayNumber(fecha)}</span>
-                <small>{delDia.length}</small>
+                <button type="button" className={styles.agendaOpen} onClick={() => abrirDia(fecha)}>
+                  <span>{WEEK[index]} {dayNumber(fecha)}</span>
+                  <small>{delDia.length}</small>
+                </button>
               </header>
               <div className={styles.agendaBody}>
-                {porLector.size === 0 ? <p className={styles.muted}>Sin ciclos</p> : null}
-                {[...porLector.values()].map((grupo) => {
+                {porLector.length === 0 ? <p className={styles.muted}>Sin ciclos</p> : null}
+                {porLector.map((grupo) => {
                   const lector = grupo[0].lector;
                   return (
                     <article key={lector.id} className={`${styles.agendaCard} ${styles[toneOf(lector.id)]}`}>
@@ -215,6 +261,66 @@ export default function AgendaCiclos() {
           );
         })}
       </div>
+      {diaAbierto ? (
+        <div className={styles.overlay} onClick={() => setDiaAbierto("")}>
+          <div
+            className={`${styles.dialog} ${styles.dialogWide}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="agenda-dia"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id="agenda-dia">{dayTitle(diaAbierto)}</h3>
+            <p className={styles.muted}>{delModal.length} ciclos · {gruposDe(delModal).length} lectores</p>
+            <label className={styles.field}>
+              Buscar
+              <input
+                value={busqueda}
+                placeholder="Lector o ciclo"
+                onChange={(event) => setBusqueda(event.target.value)}
+              />
+            </label>
+            <div className={styles.accordion}>
+              {gruposModal.length === 0 ? <p className={styles.muted}>Nada coincide con la búsqueda.</p> : null}
+              {gruposModal.map((grupo) => {
+                const lector = grupo[0].lector;
+                const abierto = Boolean(consulta) || Boolean(abiertos[lector.id]);
+                return (
+                  <section key={lector.id} className={`${styles.accordionItem} ${styles[toneOf(lector.id)]}`}>
+                    <button
+                      type="button"
+                      className={styles.accordionHead}
+                      onClick={() => setAbiertos((current) => ({ ...current, [lector.id]: !current[lector.id] }))}
+                    >
+                      <span>
+                        <strong>{lector.codigo}</strong>
+                        <small>{lector.nombre || "Sin nombre"} · {grupo.length} {grupo.length === 1 ? "ciclo" : "ciclos"}</small>
+                      </span>
+                      <em>{consulta ? "Coincidencias" : abierto ? "Cerrar" : "Abrir"}</em>
+                    </button>
+                    {abierto ? (
+                      <ul className={styles.accordionList}>
+                        {grupo.map((item) => (
+                          <li key={item.id}>
+                            <Link href={`/dashboard/lecturas/detalle?rutaId=${item.rutaId}&fecha=${diaAbierto}`}>
+                              {item.routId}{item.zona ? ` · ${item.zona}` : ""}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </section>
+                );
+              })}
+            </div>
+            <div className={styles.dialogActions}>
+              <button className={styles.secondary} type="button" onClick={() => setDiaAbierto("")}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

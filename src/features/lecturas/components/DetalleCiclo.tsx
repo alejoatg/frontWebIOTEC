@@ -19,6 +19,8 @@ interface Fila {
   key: string;
   consecutivo: string;
   medidor: string;
+  cuenta: string;
+  producto: string;
   tipo: string;
   nombre: string;
   direccion: string;
@@ -37,6 +39,8 @@ function filasDe(visitas: VisitaDetalle[]): Fila[] {
       key: punto.id,
       consecutivo: visita.consecutivo ?? "",
       medidor: visita.medidor,
+      cuenta: punto.idCliente ?? "",
+      producto: punto.idProducto ?? "",
       tipo: punto.tipoCodigo,
       nombre: visita.nombreUsuario,
       direccion: visita.direccion,
@@ -109,7 +113,7 @@ export default function DetalleCiclo() {
     try {
       const novedad = novedadPorCodigo.get(edicion.novedad);
       const saved = await corregirCaptura(edicion.capturaId, {
-        lectura: edicion.lectura.trim() === "" ? null : Number(edicion.lectura),
+        lectura: novedad && !novedad.exigeLectura ? null : edicion.lectura.trim() === "" ? null : Number(edicion.lectura),
         novedadCodigo: Number(edicion.novedad || 100),
         novedadOtro: novedad?.esOtro ? edicion.otro : null,
         motivo: texto,
@@ -159,6 +163,8 @@ export default function DetalleCiclo() {
             <tr>
               <th>N.º</th>
               <th>Medidor</th>
+              <th>Cuenta</th>
+              <th>Producto</th>
               <th>Tipo</th>
               <th>Usuario</th>
               <th>Dirección</th>
@@ -175,6 +181,8 @@ export default function DetalleCiclo() {
               <tr key={fila.key}>
                 <td>{fila.consecutivo}</td>
                 <td>{fila.medidor}</td>
+                <td>{fila.cuenta || "—"}</td>
+                <td>{fila.producto || "—"}</td>
                 <td>{fila.tipo}</td>
                 <td>{fila.nombre}</td>
                 <td>{fila.direccion}</td>
@@ -226,7 +234,9 @@ export default function DetalleCiclo() {
               Lectura
               <input
                 inputMode="numeric"
-                value={edicion.lectura}
+                disabled={Boolean(novedadEdicion && !novedadEdicion.exigeLectura)}
+                placeholder={novedadEdicion && !novedadEdicion.exigeLectura ? "No aplica" : undefined}
+                value={novedadEdicion && !novedadEdicion.exigeLectura ? "" : edicion.lectura}
                 onChange={(event) => setEdicion({ ...edicion, lectura: event.target.value.replace(/\D/g, "") })}
               />
             </label>
@@ -238,7 +248,15 @@ export default function DetalleCiclo() {
                 value: String(item.codigo),
                 label: `${item.codigo} ${item.nombre}`,
               }))}
-              onChange={(value) => setEdicion({ ...edicion, novedad: value || "100", otro: value === "9999" ? edicion.otro : "" })}
+              onChange={(value) => {
+                const elegida = novedades.find((item) => String(item.codigo) === value);
+                setEdicion({
+                  ...edicion,
+                  novedad: value || "100",
+                  otro: value === "9999" ? edicion.otro : "",
+                  lectura: elegida && !elegida.exigeLectura ? "" : edicion.lectura,
+                });
+              }}
             />
             {novedadEdicion?.esOtro ? (
               <label className={styles.field}>

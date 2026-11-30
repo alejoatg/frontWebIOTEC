@@ -6,6 +6,7 @@ import styles from "../lecturas.module.scss";
 export interface SuggestOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 interface Props {
@@ -76,8 +77,11 @@ export default function SuggestField({
             <li key={option.value}>
               <button
                 type="button"
+                disabled={option.disabled}
+                className={option.disabled ? styles.suggestDisabled : undefined}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
+                  if (option.disabled) return;
                   onChange(option.value);
                   setText(option.label);
                   setOpen(false);

@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { mediaViewPageUrl } from "@/lib/mediaViewUrl";
 import {
   exportUrl,
   fetchCatalogos,
+  fetchManuales,
   fetchSeguimiento,
   fetchTodasLasRutas,
   type LecturaLector,
+  type LecturaManualItem,
   type SeguimientoRuta,
 } from "../api";
 import SuggestField from "./SuggestField";
@@ -26,6 +29,7 @@ export default function SeguimientoLecturas() {
   const [zonas, setZonas] = useState<string[]>([]);
   const [lectores, setLectores] = useState<LecturaLector[]>([]);
   const [rutas, setRutas] = useState<SeguimientoRuta[]>([]);
+  const [manuales, setManuales] = useState<LecturaManualItem[]>([]);
   const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -33,14 +37,16 @@ export default function SeguimientoLecturas() {
 
   const load = useCallback(async () => {
     setError("");
-    const [catalogos, lista] = await Promise.all([
+    const [catalogos, lista, fuera] = await Promise.all([
       fetchCatalogos(),
       fetchSeguimiento({ fecha, zona, routId, lectorId, page }),
+      fetchManuales(fecha, lectorId || undefined),
     ]);
     setZonas(catalogos.zonas);
     setLectores(catalogos.lectores);
     setRutas(lista.rutas);
     setTotal(lista.total);
+    setManuales(fuera.items);
   }, [fecha, zona, routId, lectorId, page]);
 
   useEffect(() => {
@@ -158,6 +164,42 @@ export default function SeguimientoLecturas() {
           Siguiente
         </button>
       </div>
+      <h3 className={styles.sectionTitle}>Lecturas manuales</h3>
+      <p className={styles.muted}>Registros fuera de ciclo. En el Excel salen con origen Manual.</p>
+      {manuales.length === 0 ? <p className={styles.muted}>No hay lecturas manuales en esta fecha.</p> : (
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Medidor</th>
+              <th>Tipo</th>
+              <th>Lectura</th>
+              <th>Novedad</th>
+              <th>Foto</th>
+              <th>Lector</th>
+              <th>Origen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {manuales.map((item) => (
+              <tr key={item.id}>
+                <td>{item.medidor}</td>
+                <td>{item.tipoNombre}</td>
+                <td>{item.lectura ?? "—"}</td>
+                <td>{item.novedadNombre ? `${item.novedadCodigo} ${item.novedadNombre}` : "—"}{item.novedadOtro ? ` · ${item.novedadOtro}` : ""}</td>
+                <td>
+                  {item.fotoUrl ? (
+                    <a href={mediaViewPageUrl(item.fotoUrl, { label: "Detalle de foto" }) ?? undefined} target="_blank" rel="noreferrer">
+                      Detalle de foto
+                    </a>
+                  ) : "—"}
+                </td>
+                <td>{item.lector ? `${item.lector.codigo}${item.lector.nombre ? ` — ${item.lector.nombre}` : ""}` : "—"}</td>
+                <td>Manual</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

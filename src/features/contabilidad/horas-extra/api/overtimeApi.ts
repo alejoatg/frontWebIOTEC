@@ -225,7 +225,7 @@ function appendOvertimeListQuery(q: URLSearchParams, params: OvertimeListQuery) 
 
 export interface OvertimeListFacets {
   processes: string[];
-  digitizers: Array<{ id: string; name: string }>;
+  digitizers: Array<{ id: string; name: string; email?: string }>;
   batches: Array<{ id: string; batchCode: string; originalFilename: string | null }>;
 }
 

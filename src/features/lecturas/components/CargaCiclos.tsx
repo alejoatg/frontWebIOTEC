@@ -75,6 +75,19 @@ export default function CargaCiclos() {
   );
   const porDia = useMemo(() => new Map(visibles.map((dia) => [dia.fecha, dia])), [visibles]);
   const elegido = fecha ? porDia.get(fecha) : undefined;
+  const ocupados = useMemo(() => {
+    const map = new Map<string, { fecha: string; lector: string }>();
+    for (const dia of dias) {
+      for (const item of dia.items) {
+        const nombre = item.lector.nombre ? `${item.lector.codigo} — ${item.lector.nombre}` : item.lector.codigo;
+        const actual = map.get(item.rutaId);
+        if (!actual || (actual.fecha === fecha && dia.fecha !== fecha)) {
+          map.set(item.rutaId, { fecha: dia.fecha, lector: nombre });
+        }
+      }
+    }
+    return map;
+  }, [dias, fecha]);
 
   const load = useCallback(async () => {
     setError("");
@@ -139,8 +152,8 @@ export default function CargaCiclos() {
   return (
     <div>
       <p className={styles.muted}>
-        Un ciclo llega al teléfono solo si aquí se le asigna una fecha y un lector. Elija la zona,
-        el ciclo y el lector del día.
+        Un ciclo llega al teléfono solo si aquí se le asigna una fecha y un lector. En el mes queda
+        en una sola jornada: para moverlo a otro día, primero quítelo de la fecha en que está.
       </p>
       <div className={styles.toolbar}>
         <SuggestField
@@ -206,10 +219,18 @@ export default function CargaCiclos() {
               label="Ciclo"
               value={rutaId}
               placeholder="Todos los ciclos"
-              options={rutas.map((ruta) => ({
-                value: ruta.id,
-                label: `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""} · ${ruta.puntos} puntos`,
-              }))}
+              options={rutas.map((ruta) => {
+                const ocupado = ocupados.get(ruta.id);
+                const enOtraJornada = Boolean(ocupado && ocupado.fecha !== fecha);
+                const base = `${ruta.routId}${ruta.zona ? ` · ${ruta.zona}` : ""} · ${ruta.puntos} puntos`;
+                return {
+                  value: ruta.id,
+                  disabled: enOtraJornada,
+                  label: enOtraJornada
+                    ? `${base} · Asignado el ${ocupado?.fecha} a ${ocupado?.lector}`
+                    : base,
+                };
+              })}
               onChange={setRutaId}
             />
             <SuggestField
@@ -222,12 +243,17 @@ export default function CargaCiclos() {
               }))}
               onChange={setLectorId}
             />
-            <button className={styles.button} type="button" disabled={busy || !rutaId || !lectorId} onClick={() => void asignar()}>
+            <button
+              className={styles.button}
+              type="button"
+              disabled={busy || !rutaId || !lectorId || Boolean(ocupados.get(rutaId) && ocupados.get(rutaId)?.fecha !== fecha)}
+              onClick={() => void asignar()}
+            >
               Asignar esta fecha
             </button>
           </div>
           <p className={styles.muted}>
-            {rutas.length} ciclos{zona ? ` en ${zona}` : ""}. Escriba para filtrar.
+            {rutas.length} ciclos{zona ? ` en ${zona}` : ""}. Los que ya tienen jornada en el mes aparecen como asignados y no se pueden elegir.
           </p>
           {elegido && elegido.items.length > 0 ? (
             <ul className={styles.dayList}>

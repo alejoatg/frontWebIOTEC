@@ -79,10 +79,31 @@ export interface VisitaDetalle {
   consecutivo: string | null;
   puntos: {
     id: string;
+    idProducto?: string;
+    idCliente?: string;
     tipoCodigo: string;
     tipoNombre: string;
     captura: CapturaDetalle | null;
   }[];
+}
+
+export interface LecturaManualItem {
+  id: string;
+  medidor: string;
+  tipoCodigo: string;
+  tipoNombre: string;
+  lectura: number | null;
+  novedadCodigo: number | null;
+  novedadNombre: string | null;
+  novedadOtro: string | null;
+  fotoUrl: string | null;
+  lector: LecturaLector | null;
+}
+
+export function fetchManuales(fecha: string, lectorId?: string) {
+  const query = new URLSearchParams({ fecha });
+  if (lectorId) query.set("lectorId", lectorId);
+  return getJson<{ fecha: string; items: LecturaManualItem[] }>(`/manuales?${query.toString()}`);
 }
 
 export function fetchCatalogos() {

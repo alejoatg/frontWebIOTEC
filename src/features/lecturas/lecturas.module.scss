@@ -69,6 +69,13 @@
   background: #fff7ed;
 }
 
+.suggestDisabled,
+.suggestDisabled:hover {
+  color: #94a3b8;
+  cursor: default;
+  background: transparent;
+}
+
 .suggestEmpty {
   padding: 0.45rem 0.55rem;
   color: #64748b;
@@ -156,6 +163,11 @@
 .muted {
   color: #64748b;
   font-size: 0.85rem;
+}
+
+.sectionTitle {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.05rem;
 }
 
 .error {

@@ -99,7 +99,7 @@ export default function RegistrosPlanillaContainer() {
   const [appliedFilters, setAppliedFilters] = useState<Filters>(EMPTY_FILTERS);
   const [batches, setBatches] = useState<OvertimeBatch[]>([]);
   const [processes, setProcesses] = useState<string[]>([]);
-  const [digitizers, setDigitizers] = useState<Array<{ id: string; name: string }>>([]);
+  const [digitizers, setDigitizers] = useState<Array<{ id: string; name: string; email?: string }>>([]);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<OvertimeEntryRow[]>([]);
   const [totalPages, setTotalPages] = useState(1);
@@ -291,8 +291,8 @@ export default function RegistrosPlanillaContainer() {
               ))}
             </select>
           </label>
-          <label className={styles.filterField}>
-            <span>Quien digita</span>
+          <label className={`${styles.filterField} ${styles.filterUser}`}>
+            <span>Usuario que digitó</span>
             <select
               value={filters.submittedById}
               onChange={(e) => setFilters((f) => ({ ...f, submittedById: e.target.value }))}
@@ -300,7 +300,7 @@ export default function RegistrosPlanillaContainer() {
               <option value="">Todos</option>
               {digitizers.map((person) => (
                 <option key={person.id} value={person.id}>
-                  {person.name}
+                  {person.email ? `${person.name} · ${person.email}` : person.name}
                 </option>
               ))}
             </select>

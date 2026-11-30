@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MediaImage } from "@/components/MediaImage";
 import { fetchFlujo } from "./api";
+import { formatDateTime, formatShortDate } from "@/features/formularios/lib/formatters";
 import { FLUJO_STATUS_LABEL, siNoLabel, VISITA_ESTADO_LABEL } from "./status";
 import type { FlujoAtencion, FlujoVisita } from "./types";
 import styles from "./FlujoPrintView.module.scss";
@@ -26,19 +27,30 @@ function urlsOf(value: unknown): string[] {
   return [];
 }
 
-function Photos({ label, value }: { label: string; value: unknown }) {
+function Photos({
+  label,
+  value,
+  signature = false,
+}: {
+  label: string;
+  value: unknown;
+  signature?: boolean;
+}) {
   const urls = urlsOf(value);
   if (urls.length === 0) return null;
   return (
-    <div className={styles.photos}>
-      {urls.map((url, i) => (
-        <MediaImage
-          key={`${url}-${i}`}
-          src={url}
-          alt={`${label} ${i + 1}`}
-          className={styles.photo}
-        />
-      ))}
+    <div className={styles.photoGroup}>
+      <p className={styles.photoGroupTitle}>{label}</p>
+      <div className={signature ? styles.signatures : styles.photos}>
+        {urls.map((url, i) => (
+          <MediaImage
+            key={`${url}-${i}`}
+            src={url}
+            alt={`${label} ${i + 1}`}
+            className={signature ? styles.signature : styles.photo}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -47,14 +59,15 @@ function VisitaPrint({ visita }: { visita: FlujoVisita }) {
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>
-        Visita {visita.orden} · {VISITA_ESTADO_LABEL[visita.estado]} · {visita.fechaProgramada}
+        Visita {visita.orden} · {VISITA_ESTADO_LABEL[visita.estado]} ·{" "}
+        {formatShortDate(visita.fechaProgramada)}
       </h2>
       <div>
         <Field label="Dirección inspección" value={visita.inspeccionDireccion} />
         <Field label="Diagnóstico" value={visita.diagnostico} />
         <Field label="¿Se realiza atención?" value={siNoLabel(visita.seRealizaAtencion)} />
         <Field label="Observación (no atención)" value={visita.observacionNoAtencion} />
-        <Field label="Fecha reprogramada" value={visita.seProgramaFecha} />
+        <Field label="Fecha reprogramada" value={formatShortDate(visita.seProgramaFecha)} />
         <Field label="Inicio desplazamiento" value={visita.horaInicioDesplazamiento} />
         <Field label="Arribo" value={visita.horaArribo} />
         <Field label="Fin del servicio" value={visita.horaFinServicio} />
@@ -70,9 +83,9 @@ function VisitaPrint({ visita }: { visita: FlujoVisita }) {
       <Photos label="Después" value={visita.fotoDespuesUrls} />
       <Photos label="Destino" value={visita.fotoDestinoUrls} />
       <Photos label="Acta atención" value={visita.fotoActaAtencionUrls} />
-      <Photos label="Acta apiario" value={visita.fotoActaApiarioUrls} />
       <Photos label="Autorización" value={visita.autorizacionFotoUrl} />
-      <Photos label="Firma" value={visita.firmaSolicitanteUrl} />
+      <Photos label="Firma del solicitante" value={visita.firmaSolicitanteUrl} signature />
+      <Photos label="Firma del técnico" value={visita.firmaTecnicoUrl} signature />
     </section>
   );
 }
@@ -121,17 +134,12 @@ export default function FlujoPrintView({
   return (
     <article className={styles.sheet}>
       <header>
-        <div className={styles.headerTop}>
-          <img className={styles.logo} src="/images/logo-uten-print.png" alt="UTEN" />
-          <p className={styles.orgName}>
-            Unión de trabajadores de la industria energética nacional - UTEN · NIT: 900262482-5
-          </p>
-        </div>
         <h1 className={styles.title}>Atención de abejas</h1>
         <p className={styles.subtitle}>{record.radicado}</p>
         <div className={styles.meta}>
           <span>{FLUJO_STATUS_LABEL[record.status]}</span>
-          <span>Fecha: {record.fecha}</span>
+          <span>Fecha: {formatShortDate(record.fecha)}</span>
+          <span>Creado: {formatDateTime(record.createdAt)}</span>
           <span>Creado por: {record.createdBy?.name ?? "—"}</span>
         </div>
       </header>

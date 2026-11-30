@@ -61,6 +61,7 @@ export interface FlujoVisita {
   fotoActaAtencionUrls?: string[] | null;
   fotoActaApiarioUrls?: string[] | null;
   firmaSolicitanteUrl?: string | null;
+  firmaTecnicoUrl?: string | null;
   submittedBy?: FlujoUserRef | null;
   executedBy?: FlujoUserRef | null;
   executedAt?: string | null;

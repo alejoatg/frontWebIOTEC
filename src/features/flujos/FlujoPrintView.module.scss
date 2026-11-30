@@ -7,24 +7,6 @@
   font-size: 12px;
 }
 
-.headerTop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.logo {
-  height: 42px;
-  width: auto;
-}
-
-.orgName {
-  margin: 0;
-  font-size: 11px;
-  color: #4b5563;
-}
-
 .title {
   margin: 0 0 4px;
   font-size: 18px;
@@ -45,7 +27,6 @@
 
 .section {
   margin-bottom: 14px;
-  break-inside: avoid;
 }
 
 .sectionTitle {
@@ -73,21 +54,66 @@
   text-align: right;
 }
 
+.photoGroup {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.photoGroupTitle {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .photos {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 58mm), 1fr));
   gap: 8px;
-  margin-top: 8px;
+  width: 100%;
 }
 
 .photo {
-  max-height: 90px;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72mm;
+  object-fit: contain;
+  object-position: center;
+  background: #f9fafb;
   border: 1px solid #e5e7eb;
+  break-inside: avoid;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 80mm), 1fr));
+  gap: 8px 16px;
+  width: 100%;
+}
+
+.signature {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 32mm;
+  object-fit: contain;
+  object-position: center;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  break-inside: avoid;
 }
 
 @media print {
   .sheet {
     max-width: none;
     padding: 0;
+  }
+
+  .photos {
+    grid-template-columns: repeat(auto-fit, minmax(55mm, 1fr));
+  }
+
+  .photo {
+    max-height: 62mm;
   }
 }

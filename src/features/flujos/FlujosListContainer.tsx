@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canAccessAtencionAbejas } from "@/features/dashboard/constants/nav";
 import { downloadFlujosExcel, fetchFlujos } from "./api";
 import { ATENCION_PATH } from "./constants";
+import { formatShortDate } from "@/features/formularios/lib/formatters";
 import { FLUJO_STATUS_LABEL, FLUJO_STATUS_OPTIONS } from "./status";
 import type { FlujoListFilter, FlujoListResponse } from "./types";
 import styles from "./FlujosListContainer.module.scss";
@@ -182,7 +183,7 @@ export default function FlujosListContainer() {
                       {FLUJO_STATUS_LABEL[row.status]}
                     </span>
                   </td>
-                  <td>{row.fecha}</td>
+                  <td>{formatShortDate(row.fecha)}</td>
                   <td>{row.programacion?.nombre ?? "—"}</td>
                   <td>{row.programacion?.barrio ?? "—"}</td>
                   <td>{row.visitas?.length ?? 0}</td>

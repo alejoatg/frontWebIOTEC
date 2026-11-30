@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import LocationMap from "@/components/LocationMap/LocationMap";
 import { fetchFlujo, saveFlujoCierre } from "./api";
 import { FlujoEvidence } from "./FlujoEvidence";
+import { formatDateTime, formatShortDate } from "@/features/formularios/lib/formatters";
 import { FLUJO_STATUS_LABEL, siNoLabel, VISITA_ESTADO_LABEL } from "./status";
 import type { FlujoAtencion, FlujoVisita } from "./types";
 import styles from "./FlujoDetalle.module.scss";
@@ -37,14 +38,15 @@ function VisitaBlock({ visita }: { visita: FlujoVisita }) {
   return (
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>
-        Visita {visita.orden} · {VISITA_ESTADO_LABEL[visita.estado]} · {visita.fechaProgramada}
+        Visita {visita.orden} · {VISITA_ESTADO_LABEL[visita.estado]} ·{" "}
+        {formatShortDate(visita.fechaProgramada)}
       </h3>
       <div className={styles.fieldList}>
         <Field label="Dirección inspección" value={visita.inspeccionDireccion} />
         <Field label="Diagnóstico" value={visita.diagnostico} />
         <Field label="¿Se realiza atención?" value={siNoLabel(visita.seRealizaAtencion)} />
         <Field label="Observación (no atención)" value={visita.observacionNoAtencion} />
-        <Field label="Fecha reprogramada" value={visita.seProgramaFecha} />
+        <Field label="Fecha reprogramada" value={formatShortDate(visita.seProgramaFecha)} />
         <Field label="Inicio desplazamiento" value={visita.horaInicioDesplazamiento} />
         <Field label="Arribo" value={visita.horaArribo} />
         <Field label="Fin del servicio" value={visita.horaFinServicio} />
@@ -66,8 +68,8 @@ function VisitaBlock({ visita }: { visita: FlujoVisita }) {
       <FlujoEvidence label="Después" value={visita.fotoDespuesUrls} />
       <FlujoEvidence label="Destino" value={visita.fotoDestinoUrls} />
       <FlujoEvidence label="Acta de atención" value={visita.fotoActaAtencionUrls} />
-      <FlujoEvidence label="Acta de apiario" value={visita.fotoActaApiarioUrls} />
       <FlujoEvidence label="Firma del solicitante" value={visita.firmaSolicitanteUrl} signature />
+      <FlujoEvidence label="Firma del técnico" value={visita.firmaTecnicoUrl} signature />
     </section>
   );
 }
@@ -204,7 +206,8 @@ export default function FlujoDetalle({ id }: { id: string }) {
             <span className={`${styles.badge} ${styles[record.status]}`}>
               {FLUJO_STATUS_LABEL[record.status]}
             </span>
-            <span>Fecha recepción: {record.fecha}</span>
+            <span>Fecha recepción: {formatShortDate(record.fecha)}</span>
+            <span>Creado: {formatDateTime(record.createdAt)}</span>
             <span>Creado por: {record.createdBy?.name ?? "—"}</span>
           </div>
         </header>

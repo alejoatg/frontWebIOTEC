@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { mediaViewPageUrl } from "@/lib/mediaViewUrl";
 import {
   corregirCaptura,
   fetchCatalogos,
@@ -11,6 +12,7 @@ import {
   type LecturaNovedad,
   type VisitaDetalle,
 } from "../api";
+import SuggestField from "./SuggestField";
 import styles from "../lecturas.module.scss";
 
 interface Fila {
@@ -25,6 +27,8 @@ interface Fila {
   novedad: string;
   otro: string;
   fotoUrl: string | null;
+  motivo: string;
+  corregidoPor: string;
 }
 
 function filasDe(visitas: VisitaDetalle[]): Fila[] {
@@ -41,8 +45,16 @@ function filasDe(visitas: VisitaDetalle[]): Fila[] {
       novedad: punto.captura ? String(punto.captura.novedadCodigo ?? 100) : "",
       otro: punto.captura?.novedadOtro ?? "",
       fotoUrl: punto.captura?.fotoUrl ?? null,
+      motivo: punto.captura?.motivo ?? "",
+      corregidoPor: punto.captura?.corregidoPor ?? "",
     })),
   );
+}
+
+function textoNovedad(codigo: string, novedades: LecturaNovedad[]) {
+  if (!codigo) return "—";
+  const item = novedades.find((novedad) => String(novedad.codigo) === codigo);
+  return item ? `${item.codigo} ${item.nombre}` : codigo;
 }
 
 export default function DetalleCiclo() {
@@ -55,7 +67,9 @@ export default function DetalleCiclo() {
   const [filas, setFilas] = useState<Fila[]>([]);
   const [novedades, setNovedades] = useState<LecturaNovedad[]>([]);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState("");
+  const [edicion, setEdicion] = useState<Fila | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const [saving, setSaving] = useState(false);
   const novedadPorCodigo = useMemo(() => new Map(novedades.map((item) => [String(item.codigo), item])), [novedades]);
 
   useEffect(() => {
@@ -77,25 +91,47 @@ export default function DetalleCiclo() {
     };
   }, [rutaId, fecha]);
 
-  function patch(key: string, change: Partial<Fila>) {
-    setFilas((current) => current.map((fila) => (fila.key === key ? { ...fila, ...change } : fila)));
+  function abrir(fila: Fila) {
+    setError("");
+    setEdicion({ ...fila });
+    setMotivo("");
   }
 
-  async function guardar(fila: Fila) {
-    if (!fila.capturaId) return;
-    setSaving(fila.key);
+  async function guardar() {
+    if (!edicion?.capturaId) return;
+    const texto = motivo.trim();
+    if (!texto || texto.length > 20) {
+      setError("El motivo es obligatorio y admite hasta 20 caracteres");
+      return;
+    }
+    setSaving(true);
     setError("");
     try {
-      const novedad = novedadPorCodigo.get(fila.novedad);
-      await corregirCaptura(fila.capturaId, {
-        lectura: fila.lectura.trim() === "" ? null : Number(fila.lectura),
-        novedadCodigo: Number(fila.novedad || 100),
-        novedadOtro: novedad?.esOtro ? fila.otro : null,
+      const novedad = novedadPorCodigo.get(edicion.novedad);
+      const saved = await corregirCaptura(edicion.capturaId, {
+        lectura: edicion.lectura.trim() === "" ? null : Number(edicion.lectura),
+        novedadCodigo: Number(edicion.novedad || 100),
+        novedadOtro: novedad?.esOtro ? edicion.otro : null,
+        motivo: texto,
       });
+      setFilas((current) => current.map((fila) => (
+        fila.capturaId === edicion.capturaId
+          ? {
+              ...fila,
+              lectura: saved.lectura == null ? "" : String(saved.lectura),
+              novedad: String(saved.novedadCodigo ?? 100),
+              otro: saved.novedadOtro ?? "",
+              motivo: saved.motivo ?? texto,
+              corregidoPor: saved.corregidoPor ?? user?.name ?? "",
+            }
+          : fila
+      )));
+      setEdicion(null);
+      setMotivo("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar");
     } finally {
-      setSaving("");
+      setSaving(false);
     }
   }
 
@@ -107,6 +143,8 @@ export default function DetalleCiclo() {
     );
   }
 
+  const novedadEdicion = edicion ? novedadPorCodigo.get(edicion.novedad) : undefined;
+
   return (
     <div>
       <div className={styles.monthBar}>
@@ -114,7 +152,7 @@ export default function DetalleCiclo() {
         <strong>Ruta {routId || "…"}</strong>
         <span className={styles.muted}>{fecha} · {filas.length} lecturas</span>
       </div>
-      {error ? <p className={styles.error}>{error}</p> : null}
+      {error && !edicion ? <p className={styles.error}>{error}</p> : null}
       <div className={styles.sheetWrap}>
         <table className={styles.sheet}>
           <thead>
@@ -128,74 +166,110 @@ export default function DetalleCiclo() {
               <th>Novedad</th>
               <th>Otro</th>
               <th>Foto</th>
+              <th>Corrección</th>
               {puedeCorregir ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
-            {filas.map((fila) => {
-              const novedad = novedadPorCodigo.get(fila.novedad);
-              const bloqueada = !puedeCorregir || !fila.capturaId;
-              return (
-                <tr key={fila.key}>
-                  <td>{fila.consecutivo}</td>
-                  <td>{fila.medidor}</td>
-                  <td>{fila.tipo}</td>
-                  <td>{fila.nombre}</td>
-                  <td>{fila.direccion}</td>
-                  <td>
-                    <input
-                      className={styles.cellInput}
-                      inputMode="numeric"
-                      disabled={bloqueada}
-                      placeholder={fila.capturaId ? "" : "Sin toma"}
-                      value={fila.lectura}
-                      onChange={(event) => patch(fila.key, { lectura: event.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <select
-                      className={styles.selectCompact}
-                      disabled={bloqueada}
-                      value={fila.capturaId ? fila.novedad || "100" : ""}
-                      onChange={(event) => patch(fila.key, { novedad: event.target.value })}
+            {filas.map((fila) => (
+              <tr key={fila.key}>
+                <td>{fila.consecutivo}</td>
+                <td>{fila.medidor}</td>
+                <td>{fila.tipo}</td>
+                <td>{fila.nombre}</td>
+                <td>{fila.direccion}</td>
+                <td>{fila.capturaId ? fila.lectura || "—" : "Sin toma"}</td>
+                <td>{fila.capturaId ? textoNovedad(fila.novedad, novedades) : "—"}</td>
+                <td>{fila.otro || "—"}</td>
+                <td>
+                  {fila.fotoUrl ? (
+                    <a
+                      href={mediaViewPageUrl(fila.fotoUrl, { label: "Detalle de foto" }) ?? undefined}
+                      target="_blank"
+                      rel="noreferrer"
                     >
-                      {fila.capturaId ? null : <option value="">—</option>}
-                      {novedades.map((item) => (
-                        <option key={item.codigo} value={item.codigo}>{item.codigo} {item.nombre}</option>
-                      ))}
-                    </select>
-                  </td>
+                      Detalle de foto
+                    </a>
+                  ) : "—"}
+                </td>
+                <td>{fila.corregidoPor ? `${fila.corregidoPor}${fila.motivo ? ` · ${fila.motivo}` : ""}` : "—"}</td>
+                {puedeCorregir ? (
                   <td>
-                    {novedad?.esOtro ? (
-                      <input
-                        className={styles.cellInput}
-                        disabled={bloqueada}
-                        value={fila.otro}
-                        onChange={(event) => patch(fila.key, { otro: event.target.value })}
-                      />
-                    ) : "—"}
+                    <button
+                      className={styles.secondary}
+                      type="button"
+                      disabled={!fila.capturaId}
+                      onClick={() => abrir(fila)}
+                    >
+                      Editar
+                    </button>
                   </td>
-                  <td>
-                    {fila.fotoUrl ? <a href={fila.fotoUrl} target="_blank" rel="noreferrer">Ver</a> : "—"}
-                  </td>
-                  {puedeCorregir ? (
-                    <td>
-                      <button
-                        className={styles.secondary}
-                        type="button"
-                        disabled={!fila.capturaId || saving === fila.key}
-                        onClick={() => void guardar(fila)}
-                      >
-                        {saving === fila.key ? "…" : "Guardar"}
-                      </button>
-                    </td>
-                  ) : null}
-                </tr>
-              );
-            })}
+                ) : null}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+      {edicion ? (
+        <div className={styles.overlay} onClick={() => { if (!saving) setEdicion(null); }}>
+          <div
+            className={styles.dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="corregir-lectura"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id="corregir-lectura">Corregir {edicion.medidor} · {edicion.tipo}</h3>
+            <p className={styles.muted}>{edicion.nombre}</p>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <label className={styles.field}>
+              Lectura
+              <input
+                inputMode="numeric"
+                value={edicion.lectura}
+                onChange={(event) => setEdicion({ ...edicion, lectura: event.target.value.replace(/\D/g, "") })}
+              />
+            </label>
+            <SuggestField
+              label="Novedad"
+              value={edicion.novedad || "100"}
+              placeholder="Buscar novedad"
+              options={novedades.map((item) => ({
+                value: String(item.codigo),
+                label: `${item.codigo} ${item.nombre}`,
+              }))}
+              onChange={(value) => setEdicion({ ...edicion, novedad: value || "100", otro: value === "9999" ? edicion.otro : "" })}
+            />
+            {novedadEdicion?.esOtro ? (
+              <label className={styles.field}>
+                Otro
+                <input
+                  value={edicion.otro}
+                  onChange={(event) => setEdicion({ ...edicion, otro: event.target.value })}
+                />
+              </label>
+            ) : null}
+            <label className={styles.field}>
+              Motivo del cambio
+              <input
+                maxLength={20}
+                value={motivo}
+                placeholder="Hasta 20 caracteres"
+                onChange={(event) => setMotivo(event.target.value.slice(0, 20))}
+              />
+              <span className={styles.muted}>{motivo.trim().length}/20</span>
+            </label>
+            <div className={styles.dialogActions}>
+              <button className={styles.secondary} type="button" disabled={saving} onClick={() => setEdicion(null)}>
+                Cancelar
+              </button>
+              <button className={styles.button} type="button" disabled={saving || motivo.trim().length === 0} onClick={() => void guardar()}>
+                {saving ? "Guardando…" : "Guardar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

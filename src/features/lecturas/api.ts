@@ -63,6 +63,8 @@ export interface CapturaDetalle {
   novedadNombre: string | null;
   novedadOtro: string | null;
   fotoUrl: string | null;
+  motivo?: string | null;
+  corregidoPor?: string | null;
   correctedAt: string | null;
   syncedAt: string | null;
 }
@@ -165,7 +167,7 @@ export async function quitarProgramacion(id: string) {
 
 export async function corregirCaptura(
   id: string,
-  body: { lectura: number | null; novedadCodigo: number | null; novedadOtro: string | null },
+  body: { lectura: number | null; novedadCodigo: number | null; novedadOtro: string | null; motivo: string },
 ) {
   const response = await fetch(`${BASE}/capturas/${id}`, {
     method: "PATCH",

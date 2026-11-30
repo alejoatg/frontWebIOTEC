@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/dashboard/lecturas/detalle", label: "Detalle de ciclo" },
   { href: "/dashboard/lecturas/carga", label: "Carga de rutas", admin: true },
   { href: "/dashboard/lecturas/ciclos", label: "Carga de ciclos" },
+  { href: "/dashboard/lecturas/agenda", label: "Agenda" },
 ];
 
 export default function LecturasNav() {

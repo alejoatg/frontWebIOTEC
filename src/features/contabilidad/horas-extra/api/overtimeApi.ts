@@ -486,6 +486,28 @@ export async function fetchPdfPlantillas(params: {
   return request<PdfPlantilla[]>(`/pdf-plantillas?${q}`);
 }
 
+export async function fetchPendingDigitizers(year: number, month: number) {
+  return request<Array<{ id: string; name: string; email: string }>>(
+    `/pdf-plantillas/digitizers-pending?year=${year}&month=${month}`,
+  );
+}
+
+export async function generatePdfsForDigitizers(
+  year: number,
+  month: number,
+  digitizerIds: string[],
+) {
+  return request<{
+    created: number;
+    emailed: number;
+    workersWithoutEmail: string[];
+    message: string;
+  }>(`/pdf-plantillas/generate-for-digitizers`, {
+    method: "POST",
+    body: JSON.stringify({ year, month, digitizerIds }),
+  });
+}
+
 export async function generatePdfBatch(year: number, month: number) {
   return request<{
     created: number;

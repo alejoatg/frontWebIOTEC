@@ -11,8 +11,10 @@ import {
   downloadAuthenticatedFile,
   fetchPdfPlantillaEligible,
   fetchPdfPlantillas,
+  fetchPendingDigitizers,
   fetchPeriod,
   generatePdfBatch,
+  generatePdfsForDigitizers,
   pdfPeriodZipUrl,
   pdfPlantillaPrintPageUrl,
   type OvertimeEntryRow,
@@ -207,6 +209,7 @@ export default function PdfPlantillasContainer({
   const isAnalyst = user?.role === "ANALISTA";
   const canGenerateAll =
     isAnalyst || user?.role === "SUPERVISOR" || user?.role === "CORDINADOR";
+  const canGenerateByDigitizer = canReviewOvertime(user?.role);
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -234,6 +237,11 @@ export default function PdfPlantillasContainer({
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [generatingBatch, setGeneratingBatch] = useState(false);
+  const [pendingDigitizers, setPendingDigitizers] = useState<
+    Array<{ id: string; name: string; email: string }>
+  >([]);
+  const [selectedDigitizerIds, setSelectedDigitizerIds] = useState<string[]>([]);
+  const [generatingDigitizers, setGeneratingDigitizers] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -291,6 +299,22 @@ export default function PdfPlantillasContainer({
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (view !== "generar" || !canGenerateByDigitizer) return;
+    let active = true;
+    setSelectedDigitizerIds([]);
+    fetchPendingDigitizers(year, month)
+      .then((rows) => {
+        if (active) setPendingDigitizers(rows);
+      })
+      .catch(() => {
+        if (active) setPendingDigitizers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [view, canGenerateByDigitizer, year, month]);
 
   useEffect(() => {
     setEmployeeId("");
@@ -406,6 +430,34 @@ export default function PdfPlantillasContainer({
     }
   }
 
+  function toggleDigitizer(id: string) {
+    setSelectedDigitizerIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+  }
+
+  async function handleGenerateForDigitizers() {
+    if (!selectedDigitizerIds.length) {
+      setError("Seleccione al menos un usuario que digitó");
+      return;
+    }
+    setGeneratingDigitizers(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await generatePdfsForDigitizers(year, month, selectedDigitizerIds);
+      setSuccess(result.message);
+      setSelectedDigitizerIds([]);
+      await loadHistory();
+      const rows = await fetchPendingDigitizers(year, month);
+      setPendingDigitizers(rows);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al generar los PDF");
+    } finally {
+      setGeneratingDigitizers(false);
+    }
+  }
+
   async function handleGenerateBatch() {
     setGeneratingBatch(true);
     setError(null);
@@ -488,6 +540,43 @@ export default function PdfPlantillasContainer({
 
       {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
       {success && <div className={`${styles.alert} ${styles.alertSuccess}`}>{success}</div>}
+
+      {view === "generar" && canGenerateByDigitizer && (
+      <div className={local.filtersPanel}>
+        <p className={styles.hint}>
+          Elija los usuarios que digitaron. Se genera un PDF por trabajador solo con las horas
+          que esas personas cargaron y que aún no están en un PDF, hasta el {fixedDateLabel}.
+        </p>
+        {pendingDigitizers.length === 0 ? (
+          <p className={styles.hint}>Nadie tiene horas aprobadas pendientes de PDF en este mes.</p>
+        ) : (
+          <div className={local.digitizerList}>
+            {pendingDigitizers.map((person) => (
+              <label key={person.id} className={local.digitizerOption}>
+                <input
+                  type="checkbox"
+                  checked={selectedDigitizerIds.includes(person.id)}
+                  onChange={() => toggleDigitizer(person.id)}
+                />
+                <span>
+                  {person.name}
+                  {person.email ? ` · ${person.email}` : ""}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className={local.filterActions}>
+          <Button
+            type="button"
+            onClick={handleGenerateForDigitizers}
+            disabled={generatingDigitizers || selectedDigitizerIds.length === 0}
+          >
+            {generatingDigitizers ? "Generando PDFs…" : "Generar PDFs de los seleccionados"}
+          </Button>
+        </div>
+      </div>
+      )}
 
       {view === "generar" && canGenerateAll && (
       <div className={local.filtersPanel}>

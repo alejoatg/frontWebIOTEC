@@ -64,7 +64,7 @@ export default function DashboardLayout({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const isExterno = isExternoRole(user?.role);
   const needsEmployeeLink = user && !user.employeeLinked && !isExterno;
-  const navItems = getNavItemsForRole(user?.role);
+  const navItems = getNavItemsForRole(user?.role, user?.employee?.workProcess);
 
   useEffect(() => {
     if (!isExterno || !pathname) return;

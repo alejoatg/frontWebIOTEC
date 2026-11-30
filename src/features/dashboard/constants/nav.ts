@@ -65,14 +65,16 @@ export const DASHBOARD_NAV_ITEMS = [
 
 export type DashboardNavItem = (typeof DASHBOARD_NAV_ITEMS)[number];
 
-export function getNavItemsForRole(role: string | undefined) {
+export function getNavItemsForRole(role: string | undefined, workProcess?: string | null) {
   if (role === "EXTERNO") {
     return DASHBOARD_NAV_ITEMS.filter((item) => item.path === "/dashboard/flujos");
   }
   if (!role) return [...DASHBOARD_NAV_ITEMS];
-  return DASHBOARD_NAV_ITEMS.filter(
-    (item) => !("roles" in item) || !item.roles || item.roles.includes(role as never),
-  );
+  return DASHBOARD_NAV_ITEMS.filter((item) => {
+    if ("roles" in item && item.roles && !item.roles.includes(role as never)) return false;
+    if (item.path === "/dashboard/lecturas") return canAccessLecturas(role, workProcess);
+    return true;
+  });
 }
 
 export function canReviewOvertime(role: string | undefined) {
@@ -115,9 +117,13 @@ export function canSeeOvertimeMoney(role: string | undefined) {
   return role === "CONTABILIDAD" || role === "ADMIN";
 }
 
-/** Módulo Lecturas (ciclos + toma). Campo: Lectura y Reparto. */
-export function canAccessLecturas(role: string | undefined) {
-  return role === "ADMIN" || role === "CORDINADOR" || role === "SUPERVISOR";
+/** Módulo Lecturas. El administrador siempre entra; supervisor y coordinador solo con este proceso. */
+export const PROCESO_LECTURA_REPARTO = "Lectura y Reparto";
+
+export function canAccessLecturas(role: string | undefined, workProcess?: string | null) {
+  if (role === "ADMIN") return true;
+  if (role !== "CORDINADOR" && role !== "SUPERVISOR") return false;
+  return (workProcess?.trim() ?? "") === PROCESO_LECTURA_REPARTO;
 }
 
 /** Atención de abejas (Flujos): admin y externo, en web y en la app. */

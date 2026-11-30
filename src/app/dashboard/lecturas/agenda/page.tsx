@@ -9,7 +9,7 @@ import styles from "../page.module.scss";
 export default function AgendaLecturasPage() {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (!canAccessLecturas(user?.role)) {
+  if (!canAccessLecturas(user?.role, user?.employee?.workProcess)) {
     return (
       <Card title="Lecturas">
         <p>No tiene permiso para este módulo.</p>

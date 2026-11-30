@@ -112,7 +112,11 @@ export default function CargaCiclos() {
       .then((result) => {
         if (!active) return;
         setRutas(result.rutas);
-        setRutaId((current) => (result.rutas.some((ruta) => ruta.id === current) ? current : ""));
+        setRutaId((current) => {
+          const keep = result.rutas.some((ruta) => ruta.id === current);
+          if (!keep) setLectorId("");
+          return keep ? current : "";
+        });
       })
       .catch((err: Error) => {
         if (active) setError(err.message);
@@ -121,6 +125,16 @@ export default function CargaCiclos() {
       active = false;
     };
   }, [fecha, zona]);
+
+  function elegirCiclo(id: string) {
+    setRutaId(id);
+    if (!id) {
+      setLectorId("");
+      return;
+    }
+    const ruta = rutas.find((item) => item.id === id);
+    setLectorId(ruta?.programacion?.lector.id || ruta?.defaultLector?.id || "");
+  }
 
   async function asignar() {
     if (!fecha || !rutaId || !lectorId) return;
@@ -231,7 +245,7 @@ export default function CargaCiclos() {
                     : base,
                 };
               })}
-              onChange={setRutaId}
+              onChange={elegirCiclo}
             />
             <SuggestField
               label="Lector"
@@ -253,7 +267,7 @@ export default function CargaCiclos() {
             </button>
           </div>
           <p className={styles.muted}>
-            {rutas.length} ciclos{zona ? ` en ${zona}` : ""}. Los que ya tienen jornada en el mes aparecen como asignados y no se pueden elegir.
+            {rutas.length} ciclos{zona ? ` en ${zona}` : ""}. Si el ciclo tiene lector asociado, queda cargado y puede cambiarlo antes de asignar. Los que ya tienen jornada en el mes aparecen como asignados y no se pueden elegir.
           </p>
           {elegido && elegido.items.length > 0 ? (
             <ul className={styles.dayList}>

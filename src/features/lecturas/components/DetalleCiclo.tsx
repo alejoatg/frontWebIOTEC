@@ -113,7 +113,9 @@ export default function DetalleCiclo() {
     try {
       const novedad = novedadPorCodigo.get(edicion.novedad);
       const saved = await corregirCaptura(edicion.capturaId, {
-        lectura: novedad && !novedad.exigeLectura ? null : edicion.lectura.trim() === "" ? null : Number(edicion.lectura),
+        lectura: novedad && !novedad.exigeLectura && !novedad.esOtro
+          ? null
+          : edicion.lectura.trim() === "" ? null : Number(edicion.lectura),
         novedadCodigo: Number(edicion.novedad || 100),
         novedadOtro: novedad?.esOtro ? edicion.otro : null,
         motivo: texto,
@@ -234,9 +236,9 @@ export default function DetalleCiclo() {
               Lectura
               <input
                 inputMode="numeric"
-                disabled={Boolean(novedadEdicion && !novedadEdicion.exigeLectura)}
-                placeholder={novedadEdicion && !novedadEdicion.exigeLectura ? "No aplica" : undefined}
-                value={novedadEdicion && !novedadEdicion.exigeLectura ? "" : edicion.lectura}
+                disabled={Boolean(novedadEdicion && !novedadEdicion.exigeLectura && !novedadEdicion.esOtro)}
+                placeholder={novedadEdicion && !novedadEdicion.exigeLectura && !novedadEdicion.esOtro ? "No aplica" : undefined}
+                value={novedadEdicion && !novedadEdicion.exigeLectura && !novedadEdicion.esOtro ? "" : edicion.lectura}
                 onChange={(event) => setEdicion({ ...edicion, lectura: event.target.value.replace(/\D/g, "") })}
               />
             </label>
@@ -254,7 +256,7 @@ export default function DetalleCiclo() {
                   ...edicion,
                   novedad: value || "100",
                   otro: value === "9999" ? edicion.otro : "",
-                  lectura: elegida && !elegida.exigeLectura ? "" : edicion.lectura,
+                  lectura: elegida && !elegida.exigeLectura && !elegida.esOtro ? "" : edicion.lectura,
                 });
               }}
             />
@@ -262,6 +264,7 @@ export default function DetalleCiclo() {
               <label className={styles.field}>
                 Otro
                 <input
+                  placeholder="Escribe la novedad que no está en el catálogo"
                   value={edicion.otro}
                   onChange={(event) => setEdicion({ ...edicion, otro: event.target.value })}
                 />

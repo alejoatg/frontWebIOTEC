@@ -25,3 +25,8 @@
   background: #fef2f2;
   color: #991b1b;
 }
+
+.badge[data-status="OPEN"][data-locked="true"] {
+  background: #fff7ed;
+  color: #9a3412;
+}

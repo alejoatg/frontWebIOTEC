@@ -111,13 +111,6 @@ export async function fetchPeriod(year: number, month: number) {
   return request<OvertimePeriodDetail | null>(`/periods/${year}/${month}`);
 }
 
-export async function saveDigitizingLock(year: number, month: number, locked: boolean) {
-  return request<OvertimePeriodDetail>(`/periods/${year}/${month}/digitizing-lock`, {
-    method: "PUT",
-    body: JSON.stringify({ locked }),
-  });
-}
-
 export async function savePdfCutoff(year: number, month: number, cutoffDate: string | null) {
   return request<OvertimePeriodDetail>(`/periods/${year}/${month}/pdf-cutoff`, {
     method: "PUT",
@@ -690,7 +683,6 @@ export interface OvertimePeriod {
   periodCode: string;
   status: "OPEN" | "CLOSED";
   pdfCutoffDate?: string | null;
-  digitizingLocked?: boolean;
 }
 
 export interface OvertimePeriodDetail extends OvertimePeriod {

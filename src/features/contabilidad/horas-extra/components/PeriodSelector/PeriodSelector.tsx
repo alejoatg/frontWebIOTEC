@@ -60,13 +60,8 @@ export default function PeriodSelector({
         Actualizar
       </Button>
       {detail && (
-        <span
-          className={styles.badge}
-          data-status={detail.status}
-          data-locked={detail.digitizingLocked ? "true" : undefined}
-        >
+        <span className={styles.badge} data-status={detail.status}>
           {detail.periodCode} — {detail.status === "OPEN" ? "Abierto" : "Cerrado"}
-          {detail.digitizingLocked ? " · digitación bloqueada" : ""}
           {detail.entryCounts && !hideCounts && (
             <>
               {" "}

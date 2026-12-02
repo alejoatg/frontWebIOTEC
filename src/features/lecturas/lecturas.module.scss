@@ -201,6 +201,24 @@
   margin-top: 0.75rem;
 }
 
+.bar {
+  height: 0.4rem;
+  margin-top: 0.3rem;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: #f77f00;
+}
+
+.barDone > span {
+  background: #059669;
+}
+
 .monthBar {
   display: flex;
   flex-wrap: wrap;

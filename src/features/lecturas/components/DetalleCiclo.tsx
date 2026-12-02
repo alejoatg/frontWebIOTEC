@@ -64,6 +64,7 @@ function textoNovedad(codigo: string, novedades: LecturaNovedad[]) {
 export default function DetalleCiclo() {
   const params = useSearchParams();
   const rutaId = params.get("rutaId") ?? "";
+  const volver = params.get("origen") === "avance" ? "/dashboard/lecturas/avance" : "/dashboard/lecturas/toma";
   const fecha = params.get("fecha") ?? "";
   const { user } = useAuth();
   const puedeCorregir = user?.role === "ADMIN" || user?.role === "SUPERVISOR";
@@ -144,7 +145,7 @@ export default function DetalleCiclo() {
   if (!rutaId || !fecha) {
     return (
       <p className={styles.muted}>
-        Elija un ciclo en <Link href="/dashboard/lecturas/toma">Seguimiento</Link>.
+        Elija un ciclo en <Link href="/dashboard/lecturas/avance">Avance de lecturas</Link>.
       </p>
     );
   }
@@ -154,7 +155,7 @@ export default function DetalleCiclo() {
   return (
     <div>
       <div className={styles.monthBar}>
-        <Link href={`/dashboard/lecturas/toma`} className={styles.secondary}>Volver</Link>
+        <Link href={volver} className={styles.secondary}>Volver</Link>
         <strong>Ruta {routId || "…"}</strong>
         <span className={styles.muted}>{fecha} · {filas.length} lecturas</span>
       </div>

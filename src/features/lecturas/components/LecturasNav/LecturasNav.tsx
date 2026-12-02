@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import styles from "./LecturasNav.module.scss";
 
 const LINKS = [
+  { href: "/dashboard/lecturas/avance", label: "Avance de Lecturas" },
   { href: "/dashboard/lecturas/toma", label: "Seguimiento" },
   { href: "/dashboard/lecturas/detalle", label: "Detalle de ciclo" },
   { href: "/dashboard/lecturas/carga", label: "Carga de rutas", admin: true },

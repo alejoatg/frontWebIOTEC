@@ -133,6 +133,44 @@ export function fetchRutas(params: { fecha: string; zona?: string; routId?: stri
   return getJson<{ total: number; rutas: RutaLista[] }>(`/rutas?${query.toString()}`);
 }
 
+export interface AvanceRuta {
+  id: string;
+  fecha: string | null;
+  routId: string;
+  zona: string | null;
+  lector: LecturaLector | null;
+  total: number;
+  leidas: number;
+  porcentaje: number;
+  estado: string;
+}
+
+export function fetchAvance(params: {
+  zona?: string;
+  routId?: string;
+  lectorId?: string;
+  estado?: string;
+  page?: number;
+}) {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    pageSize: "40",
+    estado: params.estado || "con_avance",
+  });
+  if (params.zona) query.set("zona", params.zona);
+  if (params.routId) query.set("routId", params.routId);
+  if (params.lectorId) query.set("lectorId", params.lectorId);
+  return getJson<{ total: number; rutas: AvanceRuta[] }>(`/avance?${query.toString()}`);
+}
+
+export function exportAvanceUrl(params: { zona?: string; routId?: string; lectorId?: string; estado?: string }) {
+  const query = new URLSearchParams({ estado: params.estado || "con_avance" });
+  if (params.zona) query.set("zona", params.zona);
+  if (params.routId) query.set("routId", params.routId);
+  if (params.lectorId) query.set("lectorId", params.lectorId);
+  return `${BASE}/avance/export?${query.toString()}`;
+}
+
 export function fetchSeguimiento(params: {
   fecha: string;
   zona?: string;

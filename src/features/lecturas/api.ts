@@ -163,6 +163,16 @@ export function fetchAvance(params: {
   return getJson<{ total: number; rutas: AvanceRuta[] }>(`/avance?${query.toString()}`);
 }
 
+export function exportLecturasUrl(params: { zona?: string; routId?: string; lectorId?: string }) {
+  const query = new URLSearchParams();
+  if (params.zona) query.set("zona", params.zona);
+  if (params.routId) query.set("routId", params.routId);
+  if (params.lectorId) query.set("lectorId", params.lectorId);
+  const text = query.toString();
+  const suffix = text ? `?${text}` : "";
+  return `${BASE}/avance/lecturas/export${suffix}`;
+}
+
 export function exportAvanceUrl(params: { zona?: string; routId?: string; lectorId?: string; estado?: string }) {
   const query = new URLSearchParams({ estado: params.estado || "con_avance" });
   if (params.zona) query.set("zona", params.zona);

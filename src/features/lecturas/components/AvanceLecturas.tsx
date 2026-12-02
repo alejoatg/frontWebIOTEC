@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   exportAvanceUrl,
+  exportLecturasUrl,
   fetchAvance,
   fetchCatalogos,
   fetchTodasLasRutas,
@@ -39,7 +40,7 @@ export default function AvanceLecturas() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const [descargando, setDescargando] = useState(false);
+  const [descargando, setDescargando] = useState<"ciclos" | "lecturas" | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -83,11 +84,16 @@ export default function AvanceLecturas() {
     router.push(`/dashboard/lecturas/detalle?rutaId=${ruta.id}&fecha=${fecha}&origen=avance`);
   }
 
-  async function descargar() {
-    setDescargando(true);
+  async function descargar(tipo: "ciclos" | "lecturas") {
+    setDescargando(tipo);
     setError("");
     try {
-      const response = await fetch(exportAvanceUrl({ zona, routId, lectorId, estado }), { credentials: "include" });
+      const response = await fetch(
+        tipo === "ciclos"
+          ? exportAvanceUrl({ zona, routId, lectorId, estado })
+          : exportLecturasUrl({ zona, routId, lectorId }),
+        { credentials: "include" },
+      );
       if (!response.ok) {
         setError("No se pudo descargar el Excel");
         return;
@@ -96,11 +102,11 @@ export default function AvanceLecturas() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "avance-lecturas.xlsx";
+      link.download = tipo === "ciclos" ? "avance-lecturas.xlsx" : "lecturas.xlsx";
       link.click();
       URL.revokeObjectURL(url);
     } finally {
-      setDescargando(false);
+      setDescargando(null);
     }
   }
 
@@ -149,8 +155,11 @@ export default function AvanceLecturas() {
             ))}
           </select>
         </label>
-        <button className={styles.button} type="button" disabled={descargando} onClick={() => void descargar()}>
-          {descargando ? "Descargando…" : "Descargar Excel"}
+        <button className={styles.secondary} type="button" disabled={descargando != null} onClick={() => void descargar("ciclos")}>
+          {descargando === "ciclos" ? "Descargando…" : "Descargar ciclos"}
+        </button>
+        <button className={styles.button} type="button" disabled={descargando != null} onClick={() => void descargar("lecturas")}>
+          {descargando === "lecturas" ? "Descargando…" : "Descargar lecturas"}
         </button>
       </div>
       {error ? <p className={styles.error}>{error}</p> : null}
